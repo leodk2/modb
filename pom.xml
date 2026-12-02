@@ -30,6 +30,7 @@
     <!-- applications -->
     <module>marketplace</module>
     <module>tpcc</module>
+      <module>extensions</module>
 
   </modules>
 
