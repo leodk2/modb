@@ -42,7 +42,7 @@ import static java.lang.System.Logger.Level.WARNING;
  * Thus, the API for writes are different. The ReadWriteIndex is only used for bulk writes,
  * when no transactional guarantees are necessary.
  */
-public final class PrimaryIndex implements IMultiVersionIndex {
+public class PrimaryIndex implements IMultiVersionIndex {
 
     private static final System.Logger LOGGER = System.getLogger(PrimaryIndex.class.getName());
 
@@ -63,10 +63,10 @@ public final class PrimaryIndex implements IMultiVersionIndex {
     private final Map<Long, Set<IKey>> writeSetMap;
 
     public static PrimaryIndex build(ReadWriteIndex<IKey> primaryKeyIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted){
-        return new PrimaryIndex(primaryKeyIndex, primaryKeyGenerator, sorted);
+        return PostgresCheckpointingIndex.build(primaryKeyIndex, primaryKeyGenerator, sorted);
     }
 
-    private PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
+    protected PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
         this.rawIndex = rawIndex;
         if(sorted) {
             this.updatesPerKeyMap = new ConcurrentSkipListMap<>();
