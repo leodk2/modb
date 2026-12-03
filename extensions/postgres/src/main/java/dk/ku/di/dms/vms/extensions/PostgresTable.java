@@ -1,19 +1,20 @@
 package dk.ku.di.dms.vms.extensions;
 
 import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
+import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;
 import lombok.Getter;
 import lombok.Setter;
 
 import javax.persistence.Column;
+import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Getter
 @Setter
 public class PostgresTable {
+    private final String name;
     private PostgresPrimaryIndex primaryIndex;
     private Map<String, PostgresSecondaryIndex> secondaryIndices;
     private Set<PostgresField> fields;
@@ -32,32 +33,55 @@ public class PostgresTable {
             Map.entry(boolean.class, "boolean"),
             Map.entry(java.util.Date.class, "timestamp")
     );
+
     public static <T> PostgresTable build(Class<T> clazz) {
-        var table = new PostgresTable();
+        var vmsTableAnnotation = clazz.getAnnotation(VmsTable.class);
+        if (!(clazz.isAnnotationPresent(Entity.class) && vmsTableAnnotation != null)) {
+            throw new RuntimeException("Class must have Entity and VmsTable annotations");
+        }
+        var table = new PostgresTable(vmsTableAnnotation.name());
         // we assume that all column fields are public and not private
-        for (var field : Arrays.stream(clazz.getFields()).filter(f -> f.isAnnotationPresent(Column.class)).toList()) {
+        for (var field : Arrays.stream(clazz.getFields()).filter(f ->
+                f.isAnnotationPresent(Column.class)
+                        || f.isAnnotationPresent(Id.class)
+        ).toList()) {
             String typeName = POSTGRES_TYPES.get(field.getType());
 
             if (typeName == null)
                 throw new RuntimeException(STR."Type for field: \{field.getName()} is not supported");
             var postgresField = new PostgresField(field.getName(), typeName, field.isAnnotationPresent(GeneratedValue.class));
+            table.addFieldToFieldSet(postgresField);
 
             if (field.isAnnotationPresent(Id.class)) {
                 table.getPrimaryIndex().addFieldToPrimaryIndex(postgresField);
             }
             var secIndex = field.getAnnotation(VmsIndex.class);
             if (secIndex != null) {
-                table.getSecondaryIndices().computeIfAbsent(secIndex.name(), _ -> new PostgresSecondaryIndex(secIndex.name()));
+                table.getSecondaryIndices()
+                        .computeIfAbsent(secIndex.name()
+                                , _ ->
+                                        new PostgresSecondaryIndex(
+                                                secIndex.name(),
+                                                secIndex.unique(),
+                                                secIndex.sorted()
+                                        )
+                        );
                 var idxFields = table.getSecondaryIndices().get(secIndex.name());
                 idxFields.addFieldToIndex(postgresField);
                 table.getSecondaryIndices().put(secIndex.name(), idxFields);
             }
-
         }
         return table;
     }
 
-    private PostgresTable() {
+    private void addFieldToFieldSet(PostgresField field){
+        this.fields.add(field);
+    }
 
+    private PostgresTable(String name) {
+        this.name = name;
+        this.secondaryIndices = new HashMap<>();
+        this.primaryIndex = new PostgresPrimaryIndex();
+        this.fields = new HashSet<>();
     }
 }

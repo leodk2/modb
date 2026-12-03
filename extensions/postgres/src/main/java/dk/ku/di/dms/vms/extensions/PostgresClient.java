@@ -2,9 +2,7 @@ package dk.ku.di.dms.vms.extensions;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.*;
 import javax.persistence.*;
 
@@ -79,6 +77,29 @@ public final class PostgresClient implements IDatabaseClient {
 
     private String createSecondaryIndecies(Map<String, PostgresSecondaryIndex> secondaryIndexMap) {
         // TODO create sql from this
-        return "";
+
+        List<String> secIdxStatements = new ArrayList<>();
+        for (var idxEntry : secondaryIndexMap.entrySet()) {
+            StringBuilder builder = new StringBuilder();
+            var idx = idxEntry.getValue();
+            builder.append("CREATE");
+            if (idx.isUnique()) {
+                builder.append(" UNIQUE");
+            }
+            builder.append(" INDEX ").append(idx.getName())
+                    .append(" ON ");
+            if (idx.getIndexFields().size() > 1) {
+                builder.append("(").append(idx.getIndexFields().getFirst().getName());
+                for (var field : idx.getIndexFields().stream().skip(1).toList()) {
+                    builder.append(field.getName()).append(",");
+                }
+                builder.append(");");
+            }
+            secIdxStatements.add(builder.toString());
+        }
+        return secIdxStatements.stream().reduce((str1, str2) -> STR."""
+\{str1}
+\{str2}"""). // This is ugly af
+                orElse("");
     }
 }
