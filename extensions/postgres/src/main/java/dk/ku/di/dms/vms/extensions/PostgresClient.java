@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.*;
-import javax.persistence.*;
 
 public final class PostgresClient implements IDatabaseClient {
     private final Connection pg;
@@ -40,13 +39,13 @@ public final class PostgresClient implements IDatabaseClient {
         return true;
     }
 
-    public <T> String createTableQuery(Class<T> clazz, String tableName) throws RuntimeException {
+    public static <T> String createTableQuery(Class<T> clazz, String tableName) throws RuntimeException {
         PostgresTable table = PostgresTable.build(clazz);
 
         return "";
     }
 
-    private String createTableFieldsString(List<PostgresField> fields) {
+    public static String createTableFieldsString(LinkedHashSet<PostgresField> fields) {
         var builder = new StringBuilder();
 
         if (fields.isEmpty()) {
@@ -54,30 +53,29 @@ public final class PostgresClient implements IDatabaseClient {
         }
 
         builder.append(fields.getFirst().getName()).append(" ").append(fields.getFirst().getType());
-        for (var field : fields) {
+        for (var field : fields.stream().toList().subList(1, fields.size())) {
             builder.append(",\n").append(field.getName()).append(" ").append(field.getType());
         }
         return builder.toString();
     }
 
-    private String createPrimaryKey(PostgresPrimaryIndex primaryIndex) {
+    public static String createPrimaryKey(PostgresPrimaryIndex primaryIndex) {
         if (primaryIndex.getFields().isEmpty()) {
             throw new IllegalStateException("Primary index cannot be empty");
         }
         var fields = primaryIndex.getFields().stream().toList();
         var builder = new StringBuilder();
 
-        builder.append("PRIMARY KEY(");
+        builder.append("PRIMARY KEY (");
         builder.append(fields.getFirst().getName());
-        for (var field : fields) {
+        for (var field : fields.subList(1, fields.size())) {
             builder.append(",").append(field.getName());
         }
+        builder.append(")");
         return builder.toString();
     }
 
-    private String createSecondaryIndecies(Map<String, PostgresSecondaryIndex> secondaryIndexMap) {
-        // TODO create sql from this
-
+    public static String createSecondaryIndices(Map<String, PostgresSecondaryIndex> secondaryIndexMap) {
         List<String> secIdxStatements = new ArrayList<>();
         for (var idxEntry : secondaryIndexMap.entrySet()) {
             StringBuilder builder = new StringBuilder();
@@ -88,10 +86,10 @@ public final class PostgresClient implements IDatabaseClient {
             }
             builder.append(" INDEX ").append(idx.getName())
                     .append(" ON ");
-            if (idx.getIndexFields().size() > 1) {
+            if (!idx.getIndexFields().isEmpty()) {
                 builder.append("(").append(idx.getIndexFields().getFirst().getName());
                 for (var field : idx.getIndexFields().stream().skip(1).toList()) {
-                    builder.append(field.getName()).append(",");
+                    builder.append(",").append(field.getName());
                 }
                 builder.append(");");
             }

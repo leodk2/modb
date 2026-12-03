@@ -17,7 +17,7 @@ public class PostgresTable {
     private final String name;
     private PostgresPrimaryIndex primaryIndex;
     private Map<String, PostgresSecondaryIndex> secondaryIndices;
-    private Set<PostgresField> fields;
+    private LinkedHashSet<PostgresField> fields;
 
     private static final Map<Class<?>, String> POSTGRES_TYPES = Map.ofEntries(
             Map.entry(int.class, "integer"),
@@ -82,6 +82,6 @@ public class PostgresTable {
         this.name = name;
         this.secondaryIndices = new HashMap<>();
         this.primaryIndex = new PostgresPrimaryIndex();
-        this.fields = new HashSet<>();
+        this.fields = new LinkedHashSet<>();
     }
 }
