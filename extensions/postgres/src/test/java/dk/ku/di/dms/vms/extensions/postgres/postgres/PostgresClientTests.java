@@ -32,7 +32,6 @@ public class PostgresClientTests {
         PostgresClient client = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
 
         var result = client.createTable(ClassWithSecondaryIndex.class);
-        System.out.println(result);
         assert result;
         client.close();
     }

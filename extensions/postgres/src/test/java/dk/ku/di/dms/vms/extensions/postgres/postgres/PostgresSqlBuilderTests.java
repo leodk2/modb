@@ -18,7 +18,6 @@ public class PostgresSqlBuilderTests {
         var table = PostgresTable.build(ClassWithSecondaryCompositeIndex.class);
         var builder = new PostgresSqlBuilder();
         var pkstmt = builder.createTableFieldsString(table.getFields());
-        System.out.println(pkstmt);
         assert pkstmt.equals("id integer GENERATED ALWAYS AS IDENTITY,\ntext text,\ncreation timestamp,\ntid bigint");
     }
 
@@ -27,7 +26,6 @@ public class PostgresSqlBuilderTests {
         var table = PostgresTable.build(ClassWithSecondaryCompositeIndex.class);
         var builder = new PostgresSqlBuilder();
         String idkstmts = builder.createSecondaryIndices(table.getSecondaryIndices(), table.getName());
-        System.out.println(idkstmts);
         assert idkstmts.equals("CREATE INDEX idx_composite ON test(creation,tid);");
     }
 
@@ -45,8 +43,6 @@ public class PostgresSqlBuilderTests {
         var builder = new PostgresSqlBuilder();
         String sql = builder.createTableQuery(table);
         String statement = "CREATE TABLE test(\nid integer GENERATED ALWAYS AS IDENTITY,\ntext text,\ncreation timestamp,\ntid bigint,\nPRIMARY KEY (id,tid));\nCREATE INDEX idx_tid ON test(tid);\nCREATE INDEX idx_creation ON test(creation);";
-
-        System.out.println(sql);
 
         assert sql.equals(statement);
     }

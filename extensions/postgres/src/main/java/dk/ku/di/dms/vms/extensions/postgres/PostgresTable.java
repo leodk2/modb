@@ -101,10 +101,6 @@ public class PostgresTable {
         return generated;
     }
 
-    private void addFieldToFieldSet(PostgresField field) {
-        this.fields.add(field);
-    }
-
     private PostgresTable(String name, Map<String, PostgresSecondaryIndex> secondaryIndices, PostgresPrimaryIndex primaryIndex, LinkedHashSet<PostgresField> fields) {
         this.name = name;
         this.secondaryIndices = secondaryIndices;
