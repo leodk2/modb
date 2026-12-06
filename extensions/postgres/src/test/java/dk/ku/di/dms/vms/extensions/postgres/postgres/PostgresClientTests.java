@@ -9,7 +9,9 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
+import java.sql.SQLException;
 import java.util.Date;
+import java.util.Properties;
 
 import org.junit.Test;
 
@@ -29,7 +31,7 @@ public class PostgresClientTests {
 
         assert table.getSecondaryIndices().size() == 1;
         assert table.getSecondaryIndices().containsKey("idx_composite");
-        assert table.getSecondaryIndices().get("idx_tid").getIndexFields().size() == 2;
+        assert table.getSecondaryIndices().get("idx_composite").getIndexFields().size() == 2;
         assert table.getPrimaryIndex().getFields().size() == 2;
         assert table.getPrimaryIndex().getFields().getFirst().isGenerated();
         assert table.getFields().size() == 4;
@@ -52,14 +54,60 @@ public class PostgresClientTests {
     @Test
     public void testGenerateSecondaryCompositeIndex() {
         var table = PostgresTable.build(ClassWithSecondaryCompositeIndex.class);
-        String idkstmts = PostgresClient.createSecondaryIndices(table.getSecondaryIndices());
-        assert idkstmts.equals("CREATE INDEX idx_composite ON (creation,tid);");
+        String idkstmts = PostgresClient.createSecondaryIndices(table.getSecondaryIndices(),table.getName());
+        assert idkstmts.equals("CREATE INDEX idx_composite ON test(creation,tid);");
     }
     @Test
     public void testGenerateSecondaryIndex() {
         var table = PostgresTable.build(ClassWithSecondaryIndex.class);
-        String idkstmts = PostgresClient.createSecondaryIndices(table.getSecondaryIndices());
-        assert idkstmts.equals("CREATE INDEX idx_tid ON (tid);\nCREATE INDEX idx_creation ON (creation);");
+        String idkstmts = PostgresClient.createSecondaryIndices(table.getSecondaryIndices(),table.getName());
+        assert idkstmts.equals("CREATE INDEX idx_tid ON test(tid);\nCREATE INDEX idx_creation ON test(creation);");
+    }
+    @Test
+    public void testGenerateFullQuery(){
+        var table = PostgresTable.build(ClassWithSecondaryIndex.class);
+        String sql = PostgresClient.createTableQuery(table);
+        String statement = "CREATE TABLE test(\nid integer,\ntext text,\ncreation timestamp,\ntid bigint,\nPRIMARY KEY (id,tid));\nCREATE INDEX idx_tid ON test(tid);\nCREATE INDEX idx_creation ON test(creation);";
+
+        System.out.println(sql);
+
+        assert sql.equals(statement);
+    }
+
+    /**
+     * Precondition: there is no table in the database
+     * with the same name as the table defined here
+     * @throws SQLException
+     */
+    @Test
+    public void testAgainstPostgresDb() throws SQLException {
+        var props = new Properties();
+        props.setProperty("user", "postgres");
+        props.setProperty("password", "example");
+        PostgresClient client = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
+
+        var result = client.createTable(ClassWithSecondaryIndex.class);
+        System.out.println(result);
+        assert result;
+        client.close();
+    }
+    /**
+     * Precondition: there is no table in the database
+     * with the same name as the table defined here
+     * @throws SQLException
+     */
+    @Test
+    public void testAgainstPostgresDbWithTableExisting() throws SQLException {
+        var props = new Properties();
+        props.setProperty("user", "postgres");
+        props.setProperty("password", "example");
+        PostgresClient client = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
+
+        client.createTable(ClassWithSecondaryIndex.class);
+        var result = client.createTable(ClassWithSecondaryIndex.class);
+        // result will be false, so negate
+        assert !result;
+        client.close();
     }
 
 }

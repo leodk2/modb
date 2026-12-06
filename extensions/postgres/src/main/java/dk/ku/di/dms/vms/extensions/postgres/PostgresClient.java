@@ -19,24 +19,28 @@ public final class PostgresClient implements IDatabaseClient {
     }
 
     public <T> boolean createTable(Class<T> clazz) throws SQLException {
-        var tableName = STR."\{clazz.getSimpleName()}_table";
+        var table = PostgresTable.build(clazz);
         var metadata = this.pg.getMetaData();
         var tables = metadata.getTables(null, null, null, new String[]{"TABLE"});
         while (tables.next()) {
             var name = tables.getString("TABLE_NAME");
-            if (Objects.equals(name, tableName)) {
+            if (Objects.equals(name, table.getName())) {
                 // We should also check if the columns match
+                // and fail if this is the case
                 return false;
             }
         }
 
-        var statement = this.createTableQuery(clazz, tableName);
-
-        this.pg.beginRequest();
-        var stmt = this.pg.prepareStatement(statement);
-        stmt.execute();
-        this.pg.endRequest();
+        try(var ps = this.pg.prepareStatement(createTableQuery(table))){
+            ps.execute();
+            this.pg.endRequest();
+            this.pg.commit();
+        } catch (SQLException e) {
+            this.pg.rollback();
+            return false;
+        }
         return true;
+
     }
 
     public void helloWorld() throws SQLException {
@@ -54,10 +58,17 @@ public final class PostgresClient implements IDatabaseClient {
         this.pg.close();
     }
 
-    public static <T> String createTableQuery(Class<T> clazz, String tableName) throws RuntimeException {
-        PostgresTable table = PostgresTable.build(clazz);
+    public static <T> String createTableQuery(PostgresTable table) throws RuntimeException {
+        StringBuilder builder = new StringBuilder();
 
-        return "";
+        builder.append("CREATE TABLE ").append(table.getName()).append("(\n");
+
+        builder.append(createTableFieldsString(table.getFields())).append((",\n"));
+
+        builder.append(createPrimaryKey(table.getPrimaryIndex())).append(");\n");
+        builder.append(createSecondaryIndices(table.getSecondaryIndices(),table.getName()));
+
+        return builder.toString();
     }
 
     public static String createTableFieldsString(LinkedHashSet<PostgresField> fields) {
@@ -90,7 +101,7 @@ public final class PostgresClient implements IDatabaseClient {
         return builder.toString();
     }
 
-    public static String createSecondaryIndices(Map<String, PostgresSecondaryIndex> secondaryIndexMap) {
+    public static String createSecondaryIndices(Map<String, PostgresSecondaryIndex> secondaryIndexMap, String tableName) {
         List<String> secIdxStatements = new ArrayList<>();
         for (var idxEntry : secondaryIndexMap.entrySet()) {
             StringBuilder builder = new StringBuilder();
@@ -100,7 +111,7 @@ public final class PostgresClient implements IDatabaseClient {
                 builder.append(" UNIQUE");
             }
             builder.append(" INDEX ").append(idx.getName())
-                    .append(" ON ");
+                    .append(" ON ").append(tableName);
             if (!idx.getIndexFields().isEmpty()) {
                 builder.append("(").append(idx.getIndexFields().getFirst().getName());
                 for (var field : idx.getIndexFields().stream().skip(1).toList()) {
@@ -110,9 +121,7 @@ public final class PostgresClient implements IDatabaseClient {
             }
             secIdxStatements.add(builder.toString());
         }
-        return secIdxStatements.stream().reduce((str1, str2) -> STR."""
-\{str1}
-\{str2}"""). // This is ugly af
+        return secIdxStatements.stream().reduce((str1, str2) -> str1 + "\n" + str2). // This is ugly af
                 orElse("");
     }
 }
