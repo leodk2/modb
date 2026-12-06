@@ -1,4 +1,4 @@
-package dk.ku.di.dms.vms.extensions;
+package dk.ku.di.dms.vms.extensions.postgres;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -37,6 +37,13 @@ public final class PostgresClient implements IDatabaseClient {
         stmt.execute();
         this.pg.endRequest();
         return true;
+    }
+
+    public void helloWorld() throws SQLException {
+        String sql = "SELECT 1;";
+        this.pg.beginRequest();
+        this.pg.prepareStatement(sql);
+        this.pg.endRequest();
     }
 
     public static <T> String createTableQuery(Class<T> clazz, String tableName) throws RuntimeException {

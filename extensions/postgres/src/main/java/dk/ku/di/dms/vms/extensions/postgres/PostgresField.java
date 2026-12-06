@@ -1,4 +1,4 @@
-package dk.ku.di.dms.vms.extensions;
+package dk.ku.di.dms.vms.extensions.postgres;
 
 import lombok.Getter;
 import lombok.Setter;

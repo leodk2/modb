@@ -1,7 +1,7 @@
-package dk.ku.di.dms.vms.extensions.postgres;
+package dk.ku.di.dms.vms.extensions.postgres.postgres;
 
-import dk.ku.di.dms.vms.extensions.PostgresClient;
-import dk.ku.di.dms.vms.extensions.PostgresTable;
+import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
+import dk.ku.di.dms.vms.extensions.postgres.PostgresTable;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;
 
