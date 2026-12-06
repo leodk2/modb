@@ -8,9 +8,9 @@ import java.util.*;
 public final class PostgresClient implements IDatabaseClient {
     private final Connection pg;
 
-    public PostgresClient(String url, Properties pgProperties) {
+    public PostgresClient(String cnnString, Properties pgProperties) {
         try {
-            this.pg = DriverManager.getConnection(url, pgProperties);
+            this.pg = DriverManager.getConnection(cnnString, pgProperties);
             this.pg.setAutoCommit(false);
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -40,10 +40,18 @@ public final class PostgresClient implements IDatabaseClient {
     }
 
     public void helloWorld() throws SQLException {
-        String sql = "SELECT 1;";
-        this.pg.beginRequest();
-        this.pg.prepareStatement(sql);
-        this.pg.endRequest();
+        // TODO: Try to use a connection pool
+        String sql = "INSERT INTO books (title, year) VALUES (?, ?)";
+        try (var stmt = this.pg.prepareStatement(sql)) {
+            stmt.setString(1, "Designing Data-Intensive Applications");
+            stmt.setInt(2, 2017);
+            stmt.executeUpdate();
+        }
+        this.pg.commit();
+    }
+
+    public void close() throws SQLException {
+        this.pg.close();
     }
 
     public static <T> String createTableQuery(Class<T> clazz, String tableName) throws RuntimeException {
