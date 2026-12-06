@@ -6,7 +6,8 @@ import lombok.Setter;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-@Getter @Setter
+@Getter
+@Setter
 public class PostgresField {
     private String name;
     private boolean isGenerated;

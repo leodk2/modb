@@ -5,15 +5,16 @@ import lombok.Setter;
 
 import java.util.LinkedHashSet;
 
-@Getter @Setter
+@Getter
+@Setter
 public class PostgresPrimaryIndex {
     private LinkedHashSet<PostgresField> fields;
 
-    public PostgresPrimaryIndex(){
+    public PostgresPrimaryIndex() {
         fields = new LinkedHashSet<>();
     }
 
-    public void addFieldToPrimaryIndex(PostgresField field){
+    public void addFieldToPrimaryIndex(PostgresField field) {
         fields.addLast(field);
     }
 }

@@ -18,6 +18,7 @@ public final class PostgresClient implements IDatabaseClient {
 
     }
 
+    // Maybe a better status message would be better here?
     public <T> boolean createTable(Class<T> clazz) throws SQLException {
         var table = PostgresTable.build(clazz);
         var metadata = this.pg.getMetaData();
@@ -31,7 +32,7 @@ public final class PostgresClient implements IDatabaseClient {
             }
         }
 
-        try(var ps = this.pg.prepareStatement(createTableQuery(table))){
+        try (var ps = this.pg.prepareStatement(table.createTableSqlStatement())) {
             ps.execute();
             this.pg.endRequest();
             this.pg.commit();
@@ -56,72 +57,5 @@ public final class PostgresClient implements IDatabaseClient {
 
     public void close() throws SQLException {
         this.pg.close();
-    }
-
-    public static <T> String createTableQuery(PostgresTable table) throws RuntimeException {
-        StringBuilder builder = new StringBuilder();
-
-        builder.append("CREATE TABLE ").append(table.getName()).append("(\n");
-
-        builder.append(createTableFieldsString(table.getFields())).append((",\n"));
-
-        builder.append(createPrimaryKey(table.getPrimaryIndex())).append(");\n");
-        builder.append(createSecondaryIndices(table.getSecondaryIndices(),table.getName()));
-
-        return builder.toString();
-    }
-
-    public static String createTableFieldsString(LinkedHashSet<PostgresField> fields) {
-        var builder = new StringBuilder();
-
-        if (fields.isEmpty()) {
-            throw new IllegalStateException("The set of fields cannot be empty");
-        }
-
-        builder.append(fields.getFirst().getName()).append(" ").append(fields.getFirst().getType());
-        for (var field : fields.stream().toList().subList(1, fields.size())) {
-            builder.append(",\n").append(field.getName()).append(" ").append(field.getType());
-        }
-        return builder.toString();
-    }
-
-    public static String createPrimaryKey(PostgresPrimaryIndex primaryIndex) {
-        if (primaryIndex.getFields().isEmpty()) {
-            throw new IllegalStateException("Primary index cannot be empty");
-        }
-        var fields = primaryIndex.getFields().stream().toList();
-        var builder = new StringBuilder();
-
-        builder.append("PRIMARY KEY (");
-        builder.append(fields.getFirst().getName());
-        for (var field : fields.subList(1, fields.size())) {
-            builder.append(",").append(field.getName());
-        }
-        builder.append(")");
-        return builder.toString();
-    }
-
-    public static String createSecondaryIndices(Map<String, PostgresSecondaryIndex> secondaryIndexMap, String tableName) {
-        List<String> secIdxStatements = new ArrayList<>();
-        for (var idxEntry : secondaryIndexMap.entrySet()) {
-            StringBuilder builder = new StringBuilder();
-            var idx = idxEntry.getValue();
-            builder.append("CREATE");
-            if (idx.isUnique()) {
-                builder.append(" UNIQUE");
-            }
-            builder.append(" INDEX ").append(idx.getName())
-                    .append(" ON ").append(tableName);
-            if (!idx.getIndexFields().isEmpty()) {
-                builder.append("(").append(idx.getIndexFields().getFirst().getName());
-                for (var field : idx.getIndexFields().stream().skip(1).toList()) {
-                    builder.append(",").append(field.getName());
-                }
-                builder.append(");");
-            }
-            secIdxStatements.add(builder.toString());
-        }
-        return secIdxStatements.stream().reduce((str1, str2) -> str1 + "\n" + str2). // This is ugly af
-                orElse("");
     }
 }

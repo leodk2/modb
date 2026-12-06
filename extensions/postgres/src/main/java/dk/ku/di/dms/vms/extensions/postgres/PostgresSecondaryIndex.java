@@ -5,21 +5,28 @@ import lombok.Setter;
 
 import java.util.LinkedHashSet;
 
-@Getter @Setter
-public class PostgresSecondaryIndex{
+@Getter
+@Setter
+public class PostgresSecondaryIndex {
     private final String name;
     private LinkedHashSet<PostgresField> indexFields;
     private boolean isUnique;
-    private boolean isSorted;
+    private SortingStrategy sortingStrategy;
 
-    public PostgresSecondaryIndex(String name,boolean isUnique, boolean isSorted){
-       this.name = name;
-       this.isUnique = isUnique;
-       this.isSorted = isSorted;
-       this.indexFields = new LinkedHashSet<>();
+    public PostgresSecondaryIndex(String name, boolean isUnique, SortingStrategy sortingStrategy) {
+        this.name = name;
+        this.isUnique = isUnique;
+        this.sortingStrategy = sortingStrategy;
+        this.indexFields = new LinkedHashSet<>();
     }
 
-    public void addFieldToIndex(PostgresField field){
+    public void addFieldToIndex(PostgresField field) {
         this.indexFields.addLast(field);
     }
+}
+
+enum SortingStrategy {
+    UNORDERED,
+    ASCENDING,
+    DESCENDING,
 }

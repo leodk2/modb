@@ -2,6 +2,7 @@ package dk.ku.di.dms.vms.extensions.postgres;
 
 import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,6 +10,7 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
+import java.lang.reflect.Field;
 import java.util.*;
 
 @Getter
@@ -18,6 +20,9 @@ public class PostgresTable {
     private PostgresPrimaryIndex primaryIndex;
     private Map<String, PostgresSecondaryIndex> secondaryIndices;
     private LinkedHashSet<PostgresField> fields;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private PostgresSqlBuilder sqlBuilder;
 
     private static final Map<Class<?>, String> POSTGRES_TYPES = Map.ofEntries(
             Map.entry(int.class, "integer"),
@@ -39,7 +44,10 @@ public class PostgresTable {
         if (!(clazz.isAnnotationPresent(Entity.class) && vmsTableAnnotation != null)) {
             throw new RuntimeException("Class must have Entity and VmsTable annotations");
         }
-        var table = new PostgresTable(vmsTableAnnotation.name());
+        var fields = new LinkedHashSet<PostgresField>();
+        var secondaryIndices = new HashMap<String, PostgresSecondaryIndex>();
+        var primaryKey = new PostgresPrimaryIndex();
+
         // we assume that all column fields are public and not private
         for (var field : Arrays.stream(clazz.getFields()).filter(f ->
                 f.isAnnotationPresent(Column.class)
@@ -48,40 +56,64 @@ public class PostgresTable {
             String typeName = POSTGRES_TYPES.get(field.getType());
 
             if (typeName == null)
-                throw new RuntimeException(STR."Type for field: \{field.getName()} is not supported");
-            var postgresField = new PostgresField(field.getName(), typeName, field.isAnnotationPresent(GeneratedValue.class));
-            table.addFieldToFieldSet(postgresField);
+                throw new RuntimeException("Type for field: " + field.getName() + " is not supported");
+            var postgresField = new PostgresField(field.getName(), typeName, isGenerated(field));
+            fields.addLast(postgresField);
 
             if (field.isAnnotationPresent(Id.class)) {
-                table.getPrimaryIndex().addFieldToPrimaryIndex(postgresField);
+                if (postgresField.isGenerated() && primaryKey.getFields().stream().anyMatch(PostgresField::isGenerated)) {
+                    // This is an assumption based on the usage of the @GENERATED annotation
+                    throw new RuntimeException("A class with a GENERATED field can only have one field in its key");
+                }
+                primaryKey.addFieldToPrimaryIndex(postgresField);
             }
-            var secIndex = field.getAnnotation(VmsIndex.class);
+
+
+            VmsIndex secIndex = field.getAnnotation(VmsIndex.class);
             if (secIndex != null) {
-                table.getSecondaryIndices()
+                secondaryIndices
                         .computeIfAbsent(secIndex.name()
                                 , _ ->
                                         new PostgresSecondaryIndex(
                                                 secIndex.name(),
                                                 secIndex.unique(),
-                                                secIndex.sorted()
+                                                // I assume that we can only sort in ascending order
+                                                // We could in theory support both ascending and descending orderings
+                                                // but that would require changes to the VMS SDK
+                                                // which I don't want to do right now
+                                                secIndex.sorted() ? SortingStrategy.ASCENDING : SortingStrategy.UNORDERED
+
                                         )
                         );
-                var idxFields = table.getSecondaryIndices().get(secIndex.name());
-                idxFields.addFieldToIndex(postgresField);
-                table.getSecondaryIndices().put(secIndex.name(), idxFields);
+                secondaryIndices.get(secIndex.name()).addFieldToIndex(postgresField);
             }
         }
-        return table;
+
+        return new PostgresTable(vmsTableAnnotation.name(), secondaryIndices, primaryKey, fields);
     }
 
-    private void addFieldToFieldSet(PostgresField field){
+    private static boolean isGenerated(Field field) {
+        var generated = field.isAnnotationPresent(GeneratedValue.class);
+        if (generated && !(field.getType() == int.class || field.getType() == long.class)) {
+            // Non-integer generated values are undefined
+            throw new RuntimeException("Cannot generate a non-integer class");
+        }
+        return generated;
+    }
+
+    private void addFieldToFieldSet(PostgresField field) {
         this.fields.add(field);
     }
 
-    private PostgresTable(String name) {
+    private PostgresTable(String name, Map<String, PostgresSecondaryIndex> secondaryIndices, PostgresPrimaryIndex primaryIndex, LinkedHashSet<PostgresField> fields) {
         this.name = name;
-        this.secondaryIndices = new HashMap<>();
-        this.primaryIndex = new PostgresPrimaryIndex();
-        this.fields = new LinkedHashSet<>();
+        this.secondaryIndices = secondaryIndices;
+        this.primaryIndex = primaryIndex;
+        this.fields = fields;
+        this.sqlBuilder = new PostgresSqlBuilder();
+    }
+
+    public String createTableSqlStatement() {
+        return this.sqlBuilder.createTableQuery(this);
     }
 }
