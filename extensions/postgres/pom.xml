@@ -47,6 +47,11 @@
             <version>${kotlin.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>6.3.0</version> <!-- check for the latest -->
+        </dependency>
     </dependencies>
 
     <build>

@@ -81,7 +81,7 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
     }
 
     private static ICheckpointClient getCheckpointClient() {
-        return new PostgresCheckpointClient(PostgresDataSource.create(CNNSTR, USER, PASSWORD));
+        return new PostgresCheckpointClient(PostgresDataSource.createPooled(CNNSTR, USER, PASSWORD)); // TODO: Should the pool be closed?
     }
 }
 
