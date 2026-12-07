@@ -48,16 +48,16 @@ public class PrimaryIndex implements IMultiVersionIndex {
 
     private static final Deque<Set<IKey>> WRITE_SET_BUFFER = new ConcurrentLinkedDeque<>();
 
-    private final ReadWriteIndex<IKey> rawIndex;
+    protected final ReadWriteIndex<IKey> rawIndex;
 
-    private final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
+    protected final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
 
     // for PK generation. for now, all strategies use sequence
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private final Optional<IPrimaryKeyGenerator<?>> primaryKeyGenerator;
 
     // if without checkpointing, keeps track of entries for garbage collection
-    private final Set<IKey> keysToFlush;
+    protected final Set<IKey> keysToFlush;
 
     // write set of transactions
     private final Map<Long, Set<IKey>> writeSetMap;
@@ -409,8 +409,17 @@ public class PrimaryIndex implements IMultiVersionIndex {
 
     public int checkpoint(long maxTid){
         if(this.keysToFlush.isEmpty() || this.updatesPerKeyMap.isEmpty()) return 0;
-        int numRecords = 0;
         this.rawIndex.lock();
+        int numRecords = writeUpdatesToRawIndex(maxTid);
+        this.rawIndex.unlock();
+        if(numRecords > 0) {
+            this.rawIndex.flush();
+        }
+        return numRecords;
+    }
+
+    private int writeUpdatesToRawIndex(long maxTid) {
+        int numRecords = 0;
         for (IKey key : this.keysToFlush) {
             OperationSetOfKey operationSetOfKey = this.updatesPerKeyMap.get(key);
             if (operationSetOfKey == null) {
@@ -431,10 +440,6 @@ public class PrimaryIndex implements IMultiVersionIndex {
                 // this.updatesPerKeyMap.remove(key);
             }
             numRecords++;
-        }
-        this.rawIndex.unlock();
-        if(numRecords > 0) {
-            this.rawIndex.flush();
         }
         return numRecords;
     }

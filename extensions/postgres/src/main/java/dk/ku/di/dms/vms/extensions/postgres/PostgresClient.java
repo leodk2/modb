@@ -44,14 +44,13 @@ public final class PostgresClient implements IDatabaseClient {
 
     }
 
-    public void helloWorld() throws SQLException {
-        // TODO: Try to use a connection pool
-        String sql = "INSERT INTO books (title, year) VALUES (?, ?)";
-        try (var stmt = this.pg.prepareStatement(sql)) {
-            stmt.setString(1, "Designing Data-Intensive Applications");
-            stmt.setInt(2, 2017);
-            stmt.executeUpdate();
-        }
+    public void writeCheckpoint(long tid, String value) throws SQLException {
+        // TODO: Use connection pool?
+        String sql = "INSERT INTO checkpoint (tid, value) VALUES (?, ?)";
+        var  stmt = this.pg.prepareStatement(sql);
+        stmt.setLong(1, tid);
+        stmt.setString(2, value);
+        stmt.executeUpdate();
         this.pg.commit();
     }
 
