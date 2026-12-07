@@ -1,4 +1,4 @@
-package dk.ku.di.dms.vms.extensions.postgres;
+package dk.ku.di.dms.vms.extensions.postgres.generation;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

@@ -1,9 +1,8 @@
 package dk.ku.di.dms.vms.modb.transaction.multiversion.index;
 
+import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.CheckpointWrite;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
-import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresCheckpointClient;
-import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresDataSource;
 import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.index.interfaces.ReadWriteIndex;
 import dk.ku.di.dms.vms.modb.transaction.internal.Entry;
@@ -14,6 +13,7 @@ import dk.ku.di.dms.vms.modb.transaction.multiversion.TransactionWrite;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 
 public class PostgresCheckpointingIndex extends PrimaryIndex {
 
@@ -21,9 +21,6 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
 
     // TODO: These should come from config
     private static final String CNNSTR = "jdbc:postgresql://localhost:5432/testdb";
-    private static final String USER = "daniel";
-    private static final String PASSWORD = "1234";
-
     private final ICheckpointClient checkpointClient;
 
     public static PostgresCheckpointingIndex build(ReadWriteIndex<IKey> primaryKeyIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted){
@@ -81,7 +78,11 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
     }
 
     private static ICheckpointClient getCheckpointClient() {
-        return new PostgresCheckpointClient(PostgresDataSource.createPooled(CNNSTR, USER, PASSWORD)); // TODO: Should the pool be closed?
+        // TODO: These properties should not be loaded from config file.
+        var props = new Properties();
+        props.setProperty("user", "postgres");
+        props.setProperty("password", "example");
+        return new PostgresClient(CNNSTR, props, true); // TODO: Should the pool be closed?;
     }
 }
 
