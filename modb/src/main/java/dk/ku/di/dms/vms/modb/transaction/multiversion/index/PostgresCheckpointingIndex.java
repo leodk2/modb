@@ -1,11 +1,12 @@
 package dk.ku.di.dms.vms.modb.transaction.multiversion.index;
 
+import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
+import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresCheckpointClient;
 import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.index.interfaces.ReadWriteIndex;
 import dk.ku.di.dms.vms.modb.transaction.internal.Entry;
 import dk.ku.di.dms.vms.modb.transaction.internal.OperationSetOfKey;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.IPrimaryKeyGenerator;
-import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.TransactionWrite;
 
 import java.sql.SQLException;
@@ -58,7 +59,7 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
 
     private void writeCheckpoint(long tid, String value) {
         try {
-            PostgresClient pgClient = getPgClient();
+            ICheckpointClient pgClient = getPgClient();
             try {
                 pgClient.writeCheckpoint(tid, value);
             }
@@ -72,11 +73,11 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
         }
     }
 
-    private PostgresClient getPgClient() {
+    private ICheckpointClient getPgClient() {
         var props = new Properties();
         props.setProperty("user", "daniel");
         props.setProperty("password", "1234");
-        return new PostgresClient("jdbc:postgresql://localhost:5432/testdb", props);
+        return new PostgresCheckpointClient("jdbc:postgresql://localhost:5432/testdb", props);
     }
 
 }
