@@ -33,6 +33,8 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
     private int writeCheckpoint(long maxTid) {
         int numRecords = 0;
         // TODO: Use a lock and/or connection pool?
+        // TODO: Use transaction and batch
+        // TODO: use INSERT ... ON CONFLICT DO UPDATE
         for (IKey key : this.keysToFlush) {
             OperationSetOfKey operationSetOfKey = this.updatesPerKeyMap.get(key);
             if (operationSetOfKey == null) {
@@ -40,10 +42,15 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
             }
             Entry<Long, TransactionWrite> entry = operationSetOfKey.floorEntry(maxTid);
             if (entry == null) continue;
-            operationSetOfKey.removeChildren(entry);
             long tid = entry.key();
             String value = entry.val().record[0].toString();
             writeCheckpoint(tid, value);
+            operationSetOfKey.removeChildren(entry);
+            // is the head?
+            if (operationSetOfKey.peak() == entry) {
+                this.keysToFlush.remove(key);
+                // this.updatesPerKeyMap.remove(key);
+            }
             numRecords++;
         }
         return numRecords;
