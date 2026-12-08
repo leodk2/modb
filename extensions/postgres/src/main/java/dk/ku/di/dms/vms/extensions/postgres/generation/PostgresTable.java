@@ -1,4 +1,4 @@
-package dk.ku.di.dms.vms.extensions.postgres;
+package dk.ku.di.dms.vms.extensions.postgres.generation;
 
 import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;

@@ -1,6 +1,6 @@
 package dk.ku.di.dms.vms.extensions.postgres.postgres;
 
-import dk.ku.di.dms.vms.extensions.postgres.PostgresTable;
+import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresTable;
 import org.junit.Test;
 
 public class PostgresTableTests {

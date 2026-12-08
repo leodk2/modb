@@ -1,17 +1,8 @@
 package dk.ku.di.dms.vms.extensions.postgres.postgres;
 
 import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
-import dk.ku.di.dms.vms.extensions.postgres.PostgresSqlBuilder;
-import dk.ku.di.dms.vms.extensions.postgres.PostgresTable;
-import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
-import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
 import java.sql.SQLException;
-import java.util.Date;
 import java.util.Properties;
 
 import org.junit.Test;

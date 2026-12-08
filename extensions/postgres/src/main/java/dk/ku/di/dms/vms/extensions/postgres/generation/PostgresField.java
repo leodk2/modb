@@ -1,10 +1,7 @@
-package dk.ku.di.dms.vms.extensions.postgres;
+package dk.ku.di.dms.vms.extensions.postgres.generation;
 
 import lombok.Getter;
 import lombok.Setter;
-
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 @Getter
 @Setter
