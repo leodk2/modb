@@ -510,6 +510,7 @@ public final class TransactionManager implements OperationalAPI, ITransactionMan
         return null; //operator.run( table.underlyingPrimaryKeyIndex(), filterContext );
     }
 
+    // TODO: Implement checkpointing so that every table is in one transaction
     @Override
     public void checkpoint(long maxTid){
         LOGGER.log(DEBUG, "Checkpoint for max TID "+maxTid+" started at "+System.currentTimeMillis());

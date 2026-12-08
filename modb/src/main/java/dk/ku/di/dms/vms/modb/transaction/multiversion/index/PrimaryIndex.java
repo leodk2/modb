@@ -42,31 +42,31 @@ import static java.lang.System.Logger.Level.WARNING;
  * Thus, the API for writes are different. The ReadWriteIndex is only used for bulk writes,
  * when no transactional guarantees are necessary.
  */
-public final class PrimaryIndex implements IMultiVersionIndex {
+public class PrimaryIndex implements IMultiVersionIndex {
 
     private static final System.Logger LOGGER = System.getLogger(PrimaryIndex.class.getName());
 
     private static final Deque<Set<IKey>> WRITE_SET_BUFFER = new ConcurrentLinkedDeque<>();
 
-    private final ReadWriteIndex<IKey> rawIndex;
+    protected final ReadWriteIndex<IKey> rawIndex;
 
-    private final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
+    protected final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
 
     // for PK generation. for now, all strategies use sequence
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private final Optional<IPrimaryKeyGenerator<?>> primaryKeyGenerator;
 
     // if without checkpointing, keeps track of entries for garbage collection
-    private final Set<IKey> keysToFlush;
+    protected final Set<IKey> keysToFlush;
 
     // write set of transactions
     private final Map<Long, Set<IKey>> writeSetMap;
 
     public static PrimaryIndex build(ReadWriteIndex<IKey> primaryKeyIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted){
-        return new PrimaryIndex(primaryKeyIndex, primaryKeyGenerator, sorted);
+        return PostgresCheckpointingIndex.build(primaryKeyIndex, primaryKeyGenerator, sorted);
     }
 
-    private PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
+    protected PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
         this.rawIndex = rawIndex;
         if(sorted) {
             this.updatesPerKeyMap = new ConcurrentSkipListMap<>();
@@ -409,8 +409,17 @@ public final class PrimaryIndex implements IMultiVersionIndex {
 
     public int checkpoint(long maxTid){
         if(this.keysToFlush.isEmpty() || this.updatesPerKeyMap.isEmpty()) return 0;
-        int numRecords = 0;
         this.rawIndex.lock();
+        int numRecords = writeUpdatesToRawIndex(maxTid);
+        this.rawIndex.unlock();
+        if(numRecords > 0) {
+            this.rawIndex.flush();
+        }
+        return numRecords;
+    }
+
+    private int writeUpdatesToRawIndex(long maxTid) {
+        int numRecords = 0;
         for (IKey key : this.keysToFlush) {
             OperationSetOfKey operationSetOfKey = this.updatesPerKeyMap.get(key);
             if (operationSetOfKey == null) {
@@ -431,10 +440,6 @@ public final class PrimaryIndex implements IMultiVersionIndex {
                 // this.updatesPerKeyMap.remove(key);
             }
             numRecords++;
-        }
-        this.rawIndex.unlock();
-        if(numRecords > 0) {
-            this.rawIndex.flush();
         }
         return numRecords;
     }
