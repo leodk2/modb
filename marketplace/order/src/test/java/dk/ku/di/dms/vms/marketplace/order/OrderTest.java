@@ -6,6 +6,7 @@ import dk.ku.di.dms.vms.marketplace.common.events.StockConfirmed;
 import dk.ku.di.dms.vms.marketplace.common.inputs.CustomerCheckout;
 import dk.ku.di.dms.vms.sdk.core.operational.InboundEvent;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import org.junit.Test;
 
@@ -44,7 +45,8 @@ public final class OrderTest {
                 "dk.ku.di.dms.vms.marketplace.order",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        return VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options);
     }
 
     private static InboundEvent getInboundEvent(long tid) {

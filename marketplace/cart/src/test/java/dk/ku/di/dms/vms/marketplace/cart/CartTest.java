@@ -13,6 +13,7 @@ import dk.ku.di.dms.vms.modb.transaction.TransactionContext;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.index.NonUniqueSecondaryIndex;
 import dk.ku.di.dms.vms.sdk.core.operational.InboundEvent;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import org.junit.Assert;
 import org.junit.Test;
@@ -131,7 +132,8 @@ public final class CartTest {
                 "dk.ku.di.dms.vms.marketplace.cart",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        return VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options);
     }
 
     @Test

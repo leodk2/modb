@@ -1,6 +1,7 @@
 package dk.ku.di.dms.vms.extensions.postgres.transaction;
 
 import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
+import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
 import dk.ku.di.dms.vms.modb.api.query.clause.WhereClauseElement;
 import dk.ku.di.dms.vms.modb.api.query.statement.IStatement;
 import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
@@ -13,15 +14,30 @@ import dk.ku.di.dms.vms.modb.query.planner.SimplePlanner;
 import dk.ku.di.dms.vms.modb.transaction.*;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static java.lang.System.Logger.Level.DEBUG;
+import static java.lang.System.Logger.Level.ERROR;
+
 public class PostgresTransactionManager implements ITransactionManager, OperationalAPI {
+
+    private static final System.Logger LOGGER = System.getLogger(TransactionManager.class.getName());
+
     private final TransactionManager transactionManager;
+
+    // TODO: This should come from config
+    private static final String CNNSTR = "jdbc:postgresql://localhost:5432/testdb";
+
+    private final ICheckpointClient checkpointClient;
 
     public PostgresTransactionManager(TransactionManager tm) {
         this.transactionManager = tm;
+        this.checkpointClient = getCheckpointClient(); // TODO: Use dependency injection instead
     }
 
     @Override
@@ -36,7 +52,23 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
 
     @Override
     public void checkpoint(long maxTid) {
-        this.transactionManager.checkpoint(maxTid);
+        LOGGER.log(DEBUG, "Checkpoint for max TID "+maxTid+" started at "+System.currentTimeMillis());
+        try {
+            checkpointClient.checkpoint(this.transactionManager.catalog.values(), maxTid);
+        }
+        catch (SQLException ex) {
+            // TODO: What to do on checkpoint fail
+            LOGGER.log(ERROR, "Failed in checkpointing for max TID " + maxTid);
+        }
+        LOGGER.log(DEBUG, "Checkpoint for max TID "+maxTid+" finished at "+System.currentTimeMillis());
+    }
+
+    private static ICheckpointClient getCheckpointClient() {
+        // TODO: These properties should not be loaded from config file.
+        var props = new Properties();
+        props.setProperty("user", "daniel"); // shop
+        props.setProperty("password", "1234"); // shop
+        return new PostgresClient(CNNSTR, props, true); // TODO: Should the pool be closed?;
     }
 
     @Override

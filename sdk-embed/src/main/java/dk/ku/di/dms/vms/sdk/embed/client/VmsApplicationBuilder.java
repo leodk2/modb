@@ -31,10 +31,12 @@ import java.util.stream.Collectors;
 public class VmsApplicationBuilder {
     private boolean isPostgresCheckpointing;
     private Properties postgresProperties;
+    private String cnnStr;
     // TODO maybe change properties to options class
-    public VmsApplicationBuilder addPostgresCheckpointing(Properties postgresProperties){
+    public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties){
         this.isPostgresCheckpointing = true;
         this.postgresProperties = postgresProperties;
+        this.cnnStr = cnnStr;
         return this;
     }
     public VmsApplication build(VmsApplicationOptions options) throws Exception {

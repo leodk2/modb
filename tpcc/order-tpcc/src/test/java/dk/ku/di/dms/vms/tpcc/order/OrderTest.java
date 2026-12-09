@@ -5,6 +5,7 @@ import dk.ku.di.dms.vms.modb.api.query.enums.ExpressionTypeEnum;
 import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import dk.ku.di.dms.vms.sdk.embed.facade.AbstractProxyRepository;
 import dk.ku.di.dms.vms.tpcc.common.datagen.TPCcConstants;
@@ -47,7 +48,8 @@ public class OrderTest {
                 "dk.ku.di.dms.vms.tpcc.order",
                 "dk.ku.di.dms.vms.tpcc.common"
         });
-        return VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options);
     }
 
     static VmsApplication VMS;

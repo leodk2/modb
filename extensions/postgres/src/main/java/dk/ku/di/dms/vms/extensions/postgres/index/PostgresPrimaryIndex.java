@@ -1,5 +1,6 @@
-package dk.ku.di.dms.vms.extensions.postgres.generation;
+package dk.ku.di.dms.vms.extensions.postgres.index;
 
+import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresField;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -17,4 +18,6 @@ public class PostgresPrimaryIndex {
     public void addFieldToPrimaryIndex(PostgresField field) {
         fields.addLast(field);
     }
+
+
 }

@@ -1,5 +1,7 @@
 package dk.ku.di.dms.vms.extensions.postgres.generation;
 
+import dk.ku.di.dms.vms.extensions.postgres.index.PostgresPrimaryIndex;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

@@ -1,6 +1,7 @@
 package dk.ku.di.dms.vms.tpcc.inventory;
 
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import dk.ku.di.dms.vms.sdk.embed.facade.AbstractProxyRepository;
 import dk.ku.di.dms.vms.tpcc.inventory.entities.Item;
@@ -22,7 +23,8 @@ public class InventoryTest {
                 "dk.ku.di.dms.vms.tpcc.inventory",
                 "dk.ku.di.dms.vms.tpcc.common"
         });
-        return VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options);
     }
 
     static VmsApplication VMS;

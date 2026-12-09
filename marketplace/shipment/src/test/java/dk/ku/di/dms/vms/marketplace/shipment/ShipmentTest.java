@@ -9,6 +9,7 @@ import dk.ku.di.dms.vms.marketplace.shipment.dtos.OldestSellerPackageEntry;
 import dk.ku.di.dms.vms.marketplace.shipment.repositories.IPackageRepository;
 import dk.ku.di.dms.vms.sdk.core.operational.InboundEvent;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -30,7 +31,8 @@ public final class ShipmentTest {
                 "dk.ku.di.dms.vms.marketplace.shipment",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        return VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options);
     }
 
     static VmsApplication vms;

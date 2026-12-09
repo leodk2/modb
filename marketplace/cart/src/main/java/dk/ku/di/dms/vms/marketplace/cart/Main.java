@@ -30,7 +30,14 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.cart",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
+
+        String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
+        Properties props = new Properties();
+        props.setProperty("user", "daniel");
+        props.setProperty("password", "daniel");
+
         VmsApplicationBuilder builder = new VmsApplicationBuilder();
+        builder.addPostgresCheckpointing(cnnStr, props);
 
         return builder.build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
     }

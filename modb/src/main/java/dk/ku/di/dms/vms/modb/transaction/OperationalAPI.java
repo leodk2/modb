@@ -1,6 +1,5 @@
 package dk.ku.di.dms.vms.modb.transaction;
 
-import dk.ku.di.dms.vms.extensions.postgres.transaction.PostgresTransactionManager;
 import dk.ku.di.dms.vms.modb.api.query.clause.WhereClauseElement;
 import dk.ku.di.dms.vms.modb.api.query.statement.IStatement;
 import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;

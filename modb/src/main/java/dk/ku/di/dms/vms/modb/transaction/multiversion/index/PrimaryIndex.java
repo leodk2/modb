@@ -25,6 +25,8 @@ import java.util.concurrent.ConcurrentSkipListMap;
 import static dk.ku.di.dms.vms.modb.common.constraint.ConstraintConstants.*;
 import static java.lang.System.Logger.Level.WARNING;
 
+import lombok.Getter;
+
 /**
  * A consistent view over an index.
  * A wrapper that envelops the original index
@@ -42,31 +44,33 @@ import static java.lang.System.Logger.Level.WARNING;
  * Thus, the API for writes are different. The ReadWriteIndex is only used for bulk writes,
  * when no transactional guarantees are necessary.
  */
-public class PrimaryIndex implements IMultiVersionIndex {
+public final class PrimaryIndex implements IMultiVersionIndex {
 
     private static final System.Logger LOGGER = System.getLogger(PrimaryIndex.class.getName());
 
     private static final Deque<Set<IKey>> WRITE_SET_BUFFER = new ConcurrentLinkedDeque<>();
 
-    protected final ReadWriteIndex<IKey> rawIndex;
+    private final ReadWriteIndex<IKey> rawIndex;
 
-    protected final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
+    @Getter
+    private final Map<IKey, OperationSetOfKey> updatesPerKeyMap;
 
     // for PK generation. for now, all strategies use sequence
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private final Optional<IPrimaryKeyGenerator<?>> primaryKeyGenerator;
 
     // if without checkpointing, keeps track of entries for garbage collection
-    protected final Set<IKey> keysToFlush;
+    @Getter
+    private final Set<IKey> keysToFlush;
 
     // write set of transactions
     private final Map<Long, Set<IKey>> writeSetMap;
 
     public static PrimaryIndex build(ReadWriteIndex<IKey> primaryKeyIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted){
-        return PostgresCheckpointingIndex.build(primaryKeyIndex, primaryKeyGenerator, sorted);
+        return new PrimaryIndex(primaryKeyIndex, primaryKeyGenerator, sorted);
     }
 
-    protected PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
+    private PrimaryIndex(ReadWriteIndex<IKey> rawIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted) {
         this.rawIndex = rawIndex;
         if(sorted) {
             this.updatesPerKeyMap = new ConcurrentSkipListMap<>();

@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.extensions.postgres.generation;
 
+import dk.ku.di.dms.vms.extensions.postgres.index.PostgresPrimaryIndex;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsIndex;
 import dk.ku.di.dms.vms.modb.api.annotations.VmsTable;
 import lombok.AccessLevel;
@@ -7,7 +8,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import javax.persistence.Column;
-import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.lang.reflect.Field;

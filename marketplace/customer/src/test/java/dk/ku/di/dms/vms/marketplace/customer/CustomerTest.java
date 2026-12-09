@@ -9,6 +9,7 @@ import dk.ku.di.dms.vms.marketplace.common.events.ShipmentUpdated;
 import dk.ku.di.dms.vms.marketplace.common.inputs.CustomerCheckout;
 import dk.ku.di.dms.vms.sdk.core.operational.InboundEvent;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import org.junit.Test;
 
@@ -26,8 +27,8 @@ public class CustomerTest {
                 "dk.ku.di.dms.vms.marketplace.customer",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-
-        VmsApplication vms = VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        VmsApplication vms = builder.build(options);
         vms.start();
 
         CustomerCheckout customerCheckout = new CustomerCheckout(
@@ -55,7 +56,8 @@ public class CustomerTest {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
 
-        VmsApplication vms = VmsApplication.build(options);
+        var builder = new VmsApplicationBuilder();
+        VmsApplication vms = builder.build(options);
         vms.start();
 
         ShipmentUpdated shipmentUpdated = new ShipmentUpdated(

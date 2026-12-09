@@ -4,6 +4,7 @@ import dk.ku.di.dms.vms.modb.api.annotations.Microservice;
 import dk.ku.di.dms.vms.modb.common.transaction.ITransactionManager;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
 @Microservice("warehouse-stub")
@@ -17,7 +18,8 @@ public final class TestService {
                 });
         VmsApplication vms;
         try {
-            vms = VmsApplication.build(options, (x, ignored) -> new TestHandler(x));
+            var builder = new VmsApplicationBuilder();
+            vms = builder.build(options, (x, ignored) -> new TestHandler(x));
             vms.start();
             return vms;
         } catch (Exception e) {

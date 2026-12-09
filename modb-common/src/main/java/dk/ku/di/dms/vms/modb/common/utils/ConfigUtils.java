@@ -89,7 +89,7 @@ public final class ConfigUtils {
     }
 
     private static boolean isVmsApplicationBuild(StackTraceElement element) {
-        return "build".equals(element.getMethodName()) && "VmsApplication.java".equals(element.getFileName());
+        return "build".equals(element .getMethodName()) && "VmsApplicationBuilder.java".equals(element.getFileName());
     }
 
 }

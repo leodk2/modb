@@ -61,7 +61,7 @@ public final class TransactionManager implements OperationalAPI, ITransactionMan
      */
     private final Map<String, AbstractSimpleOperator> queryPlanCacheMap;
 
-    private final Map<String, Table> catalog;
+    public final Map<String, Table> catalog;
 
     public TransactionManager(Map<String, Table> catalog){
         this.planner = new SimplePlanner();
