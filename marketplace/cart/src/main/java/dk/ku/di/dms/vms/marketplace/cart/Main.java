@@ -31,16 +31,16 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
 
-        // TODO: These properties should not be loaded from config file.
+        // TODO: These properties should be loaded from config file.
         String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
         Properties props = new Properties();
         props.setProperty("user", "daniel");
-        props.setProperty("password", "daniel");
+        props.setProperty("password", "1234");
 
         VmsApplicationBuilder builder = new VmsApplicationBuilder();
-        builder.addPostgresCheckpointing(cnnStr, props);
-
-        return builder.build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
+        return builder
+                .addPostgresCheckpointing(cnnStr, props)
+                .build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
     }
 
 }
