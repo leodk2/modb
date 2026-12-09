@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.extensions.postgres.transaction;
 
+import dk.ku.di.dms.vms.extensions.postgres.IDatabaseClient;
 import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
 import dk.ku.di.dms.vms.modb.api.query.clause.WhereClauseElement;
@@ -34,10 +35,12 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
     private static final String CNNSTR = "jdbc:postgresql://localhost:5432/testdb";
 
     private final ICheckpointClient checkpointClient;
+    private final IDatabaseClient db;
 
-    public PostgresTransactionManager(TransactionManager tm) {
+    public PostgresTransactionManager(TransactionManager tm, PostgresClient client) {
         this.transactionManager = tm;
-        this.checkpointClient = getCheckpointClient(); // TODO: Use dependency injection instead
+        this.checkpointClient = client; // TODO: Use dependency injection instead
+        this.db = client;
     }
 
     @Override
@@ -61,14 +64,6 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
             LOGGER.log(ERROR, "Failed in checkpointing for max TID " + maxTid);
         }
         LOGGER.log(DEBUG, "Checkpoint for max TID "+maxTid+" finished at "+System.currentTimeMillis());
-    }
-
-    private static ICheckpointClient getCheckpointClient() {
-        // TODO: These properties should not be loaded from config file.
-        var props = new Properties();
-        props.setProperty("user", "daniel"); // shop
-        props.setProperty("password", "1234"); // shop
-        return new PostgresClient(CNNSTR, props, true); // TODO: Should the pool be closed?;
     }
 
     @Override

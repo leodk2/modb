@@ -35,7 +35,6 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
         this.dataSource = isConnectionPooled ?
                 PostgresDataSource.createPooled(cnnString, pgProperties) :
                 PostgresDataSource.create(cnnString, pgProperties);
-
     }
 
     // Maybe a better status message would be better here?

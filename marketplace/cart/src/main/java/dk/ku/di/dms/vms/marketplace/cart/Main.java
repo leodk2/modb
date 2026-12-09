@@ -31,6 +31,7 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
 
+        // TODO: These properties should not be loaded from config file.
         String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
         Properties props = new Properties();
         props.setProperty("user", "daniel");

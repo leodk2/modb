@@ -32,6 +32,7 @@ public class VmsApplicationBuilder {
     private boolean isPostgresCheckpointing;
     private Properties postgresProperties;
     private String cnnStr;
+
     // TODO maybe change properties to options class
     public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties){
         this.isPostgresCheckpointing = true;
@@ -77,15 +78,12 @@ public class VmsApplicationBuilder {
 
         // load catalog so we can pass the table instance to proxy repository
         Map<String, Table> catalog = EmbedMetadataLoader.loadCatalog(vmsName, vmsDataModelMap, entityToTableNameMap, isCheckpointing, isTruncating, options.getMaxRecords());
-        Properties props = new Properties();
-        props.setProperty("user", "shop");
-        props.setProperty("password", "shop");
-        PostgresClient pgClient = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
+        PostgresClient pgClient = new PostgresClient(this.cnnStr, this.postgresProperties);
 
 
         // operational API and checkpoint API
         ITransactionManager transactionManager = this.isPostgresCheckpointing ?
-                new PostgresTransactionManager(new TransactionManager(catalog)) :
+                new PostgresTransactionManager(new TransactionManager(catalog), pgClient) :
                 new TransactionManager(catalog);
 
         Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses( filteredVmsClazz, entityToTableNameMap, catalog,  (OperationalAPI)transactionManager); // TODO hide casting
