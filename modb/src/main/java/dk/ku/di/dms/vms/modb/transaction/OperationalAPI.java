@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.modb.transaction;
 
+import dk.ku.di.dms.vms.extensions.postgres.transaction.PostgresTransactionManager;
 import dk.ku.di.dms.vms.modb.api.query.clause.WhereClauseElement;
 import dk.ku.di.dms.vms.modb.api.query.statement.IStatement;
 import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
@@ -15,7 +16,7 @@ import java.util.List;
  * It abstracts the possible calls that {@link dk.ku.di.dms.vms.modb.api.interfaces.IRepository}
  * classes make to the {@link TransactionManager}.
  */
-public sealed interface OperationalAPI permits TransactionManager {
+public interface OperationalAPI  {
 
     void deleteByKey(Table table, Object[] valuesOfKey);
 

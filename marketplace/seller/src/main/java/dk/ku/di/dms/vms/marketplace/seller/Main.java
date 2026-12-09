@@ -9,6 +9,7 @@ import dk.ku.di.dms.vms.modb.common.transaction.ITransactionManager;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
 import java.util.List;
@@ -38,7 +39,8 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.seller",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        return VmsApplication.build(options, (x,z) -> new SellerHttpHandler(x, (IOrderEntryRepository) z.apply("order_entries")));
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options, (x,z) -> new SellerHttpHandler(x, (IOrderEntryRepository) z.apply("order_entries")));
     }
 
     private static class SellerHttpHandler extends DefaultHttpHandler {

@@ -2,6 +2,7 @@ package dk.ku.di.dms.vms.tpcc.inventory;
 
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import dk.ku.di.dms.vms.tpcc.inventory.infra.InventoryHttpHandler;
 import dk.ku.di.dms.vms.tpcc.inventory.repositories.IItemRepository;
@@ -33,7 +34,8 @@ public final class Main {
                         "dk.ku.di.dms.vms.tpcc.inventory",
                         "dk.ku.di.dms.vms.tpcc.common"
                 });
-        return VmsApplication.build(options, (x,y) -> new InventoryHttpHandler(x,
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options, (x,y) -> new InventoryHttpHandler(x,
                 (IItemRepository) y.apply("item"),
                 (IStockRepository) y.apply("stock")
         ));

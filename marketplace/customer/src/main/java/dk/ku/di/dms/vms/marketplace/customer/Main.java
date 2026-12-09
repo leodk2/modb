@@ -8,6 +8,7 @@ import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.definition.key.KeyUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import dk.ku.di.dms.vms.sdk.embed.facade.AbstractProxyRepository;
 
@@ -23,7 +24,8 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.customer",
                 "dk.ku.di.dms.vms.marketplace.common"}
         );
-        VmsApplication vms = VmsApplication.build(options, (x,y) ->
+        var builder = new VmsApplicationBuilder();
+        VmsApplication vms = builder.build(options, (x,y) ->
                 new CustomerHttpHandler(x, (ICustomerRepository) y.apply("customers")
         ));
 

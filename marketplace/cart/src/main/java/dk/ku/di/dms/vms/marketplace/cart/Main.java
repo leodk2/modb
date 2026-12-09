@@ -5,9 +5,12 @@ import dk.ku.di.dms.vms.marketplace.cart.repositories.ICartItemRepository;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
+import java.util.HashSet;
 import java.util.Properties;
+import java.util.Set;
 
 public final class Main {
 
@@ -27,7 +30,9 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.cart",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        return VmsApplication.build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
+        VmsApplicationBuilder builder = new VmsApplicationBuilder();
+
+        return builder.build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
     }
 
 }

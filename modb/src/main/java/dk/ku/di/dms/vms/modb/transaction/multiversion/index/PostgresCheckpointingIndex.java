@@ -20,7 +20,7 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
     private static final System.Logger LOGGER = System.getLogger(PrimaryIndex.class.getName());
 
     // TODO: These should come from config
-    private static final String CNNSTR = "jdbc:postgresql://localhost:5432/testdb";
+    private static final String CNNSTR = "jdbc:postgresql://localhost:5432/postgres";
     private final ICheckpointClient checkpointClient;
 
     public static PostgresCheckpointingIndex build(ReadWriteIndex<IKey> primaryKeyIndex, IPrimaryKeyGenerator<?> primaryKeyGenerator, boolean sorted){
@@ -80,8 +80,8 @@ public class PostgresCheckpointingIndex extends PrimaryIndex {
     private static ICheckpointClient getCheckpointClient() {
         // TODO: These properties should not be loaded from config file.
         var props = new Properties();
-        props.setProperty("user", "postgres");
-        props.setProperty("password", "example");
+        props.setProperty("user", "shop");
+        props.setProperty("password", "shop");
         return new PostgresClient(CNNSTR, props, true); // TODO: Should the pool be closed?;
     }
 }

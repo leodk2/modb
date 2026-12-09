@@ -2,6 +2,7 @@ package dk.ku.di.dms.vms.tpcc.order;
 
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 import dk.ku.di.dms.vms.tpcc.order.infra.OrderHttpHandler;
 import dk.ku.di.dms.vms.tpcc.order.repositories.IHistoryRepository;
@@ -48,7 +49,8 @@ public final class Main {
                         "dk.ku.di.dms.vms.tpcc.order",
                         "dk.ku.di.dms.vms.tpcc.common"
                 });
-        return VmsApplication.build(options, (x,y) -> new OrderHttpHandler(x,
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options, (x,y) -> new OrderHttpHandler(x,
                 (IOrderRepository) y.apply("orders"),
                 (INewOrderRepository) y.apply("new_orders"),
                 (IOrderLineRepository) y.apply("order_line"),

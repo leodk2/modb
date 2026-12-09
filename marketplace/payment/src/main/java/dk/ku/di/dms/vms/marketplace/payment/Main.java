@@ -3,6 +3,7 @@ package dk.ku.di.dms.vms.marketplace.payment;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
 public final class Main {
@@ -14,7 +15,8 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.payment",
                 "dk.ku.di.dms.vms.marketplace.common"
         });
-        VmsApplication vms = VmsApplication.build(options, (x, ignored2) -> new DefaultHttpHandler(x));
+        var builder = new VmsApplicationBuilder();
+        VmsApplication vms = builder.build(options, (x, ignored2) -> new DefaultHttpHandler(x));
         vms.start();
     }
 

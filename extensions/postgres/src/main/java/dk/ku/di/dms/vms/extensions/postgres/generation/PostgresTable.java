@@ -41,8 +41,8 @@ public class PostgresTable {
 
     public static <T> PostgresTable build(Class<T> clazz) {
         var vmsTableAnnotation = clazz.getAnnotation(VmsTable.class);
-        if (!(clazz.isAnnotationPresent(Entity.class) && vmsTableAnnotation != null)) {
-            throw new RuntimeException("Class must have Entity and VmsTable annotations");
+        if (vmsTableAnnotation != null) {
+            throw new RuntimeException("Class must have VmsTable annotations");
         }
         var fields = new LinkedHashSet<PostgresField>();
         var secondaryIndices = new HashMap<String, PostgresSecondaryIndex>();

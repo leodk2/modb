@@ -3,6 +3,7 @@ package dk.ku.di.dms.vms.marketplace.shipment;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
 public final class Main {
@@ -16,7 +17,8 @@ public final class Main {
                 "0.0.0.0",
                 Constants.SHIPMENT_VMS_PORT,
                 packages);
-        VmsApplication vms = VmsApplication.build(options, (x, ignored) -> new DefaultHttpHandler(x));
+        var builder = new VmsApplicationBuilder();
+        VmsApplication vms = builder.build(options, (x, ignored) -> new DefaultHttpHandler(x));
         vms.start();
     }
 

@@ -5,6 +5,7 @@ import dk.ku.di.dms.vms.modb.common.transaction.ITransactionManager;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
+import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
 import java.lang.System.Logger;
@@ -31,7 +32,8 @@ public final class Main {
                         "dk.ku.di.dms.vms.marketplace.stock",
                         "dk.ku.di.dms.vms.marketplace.common"
                 });
-        return VmsApplication.build(options,
+        var builder = new VmsApplicationBuilder();
+        return builder.build(options,
                 (x,y) -> new StockHttpHandler(x, (IStockRepository) y.apply("stock_items")));
     }
     
