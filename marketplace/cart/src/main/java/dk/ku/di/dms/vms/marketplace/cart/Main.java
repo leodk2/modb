@@ -32,10 +32,13 @@ public final class Main {
         });
 
         // TODO: These properties should be loaded from config file.
-        String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
+//        String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
         Properties props = new Properties();
-        props.setProperty("user", "daniel");
-        props.setProperty("password", "1234");
+        props.setProperty("user", "shop");
+        props.setProperty("password", "shop");
+//        props.setProperty("user", "daniel");
+//        props.setProperty("password", "1234");
 
         VmsApplicationBuilder builder = new VmsApplicationBuilder();
         return builder

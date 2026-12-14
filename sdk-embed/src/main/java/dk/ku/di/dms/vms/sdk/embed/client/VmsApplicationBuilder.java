@@ -34,26 +34,29 @@ public class VmsApplicationBuilder {
     private String cnnStr;
 
     // TODO maybe change properties to options class
-    public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties){
+    public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties) {
         this.isPostgresCheckpointing = true;
         this.postgresProperties = postgresProperties;
         this.cnnStr = cnnStr;
         return this;
     }
+
     public VmsApplication build(VmsApplicationOptions options) throws Exception {
         return build(options, (ignored1, ignored2) -> IHttpHandler.DEFAULT);
     }
-    public VmsApplication build(VmsApplicationOptions options, HttpHandlerBuilder httpHandlerBuilder) throws Exception{
+
+    public VmsApplication build(VmsApplicationOptions options, HttpHandlerBuilder httpHandlerBuilder) throws Exception {
         // find out which module is this build called from
         String packageName = ConfigUtils.getCallerPackage();
 
-        if(packageName == null) throw new IllegalStateException("Cannot identify package.");
+        if (packageName == null) throw new IllegalStateException("Cannot identify package.");
 
         Reflections reflections = VmsMetadataLoader.configureReflections(options.packages());
 
         Set<Class<?>> vmsClasses = reflections.getTypesAnnotatedWith(Microservice.class);
         Set<Class<?>> entityClasses = reflections.getTypesAnnotatedWith(Entity.class);
-        if(vmsClasses.isEmpty()) throw new IllegalStateException("No classes annotated with @Microservice in this application.");
+        if (vmsClasses.isEmpty())
+            throw new IllegalStateException("No classes annotated with @Microservice in this application.");
 
         Set<Class<?>> filteredVmsClazz = vmsClasses.stream()
                 .filter(clazz -> clazz.getPackageName().equals(packageName))
@@ -66,9 +69,9 @@ public class VmsApplicationBuilder {
 
         boolean isCheckpointing = options.isCheckpointing();
         boolean isTruncating = options.isTruncating();
-        if(!isCheckpointing){
+        if (!isCheckpointing) {
             String checkpointingStr = System.getProperty("checkpointing");
-            if(Boolean.parseBoolean(checkpointingStr)){
+            if (Boolean.parseBoolean(checkpointingStr)) {
                 isCheckpointing = true;
             }
         }
@@ -79,17 +82,36 @@ public class VmsApplicationBuilder {
         // load catalog so we can pass the table instance to proxy repository
         Map<String, Table> catalog = EmbedMetadataLoader.loadCatalog(vmsName, vmsDataModelMap, entityToTableNameMap, isCheckpointing, isTruncating, options.getMaxRecords());
 
+
         ITransactionManager transactionManager;
-        if (isPostgresCheckpointing) {new TransactionManager(catalog);
+        OperationalAPI operationalAPI;
+        if (isPostgresCheckpointing) {
+            new TransactionManager(catalog);
             PostgresClient pgClient = new PostgresClient(this.cnnStr, this.postgresProperties);
+
             // operational API and checkpoint API
-            transactionManager = new PostgresTransactionManager(new TransactionManager(catalog), pgClient);
-        }
-        else {
-            transactionManager = new TransactionManager(catalog);
+            PostgresTransactionManager pgtm = new PostgresTransactionManager(new TransactionManager(catalog), pgClient);
+            transactionManager = pgtm;
+            operationalAPI = pgtm;
+            // TODO this should be moved to a builder class specific for postgres
+            for (var entity : entityToTableNameMap.keySet()){
+                var status = pgClient.createTable(entity);
+                if (!status){
+                    // TODO What should be done when the table couldn't be built?
+                    // Should it depend on the specific status code?
+                    // Like, if the columns are the same, it should be fine?
+                    throw new RuntimeException("Could not create table " + entity.getName());
+                }
+            }
+        } else {
+            TransactionManager tm = new TransactionManager(catalog);
+            transactionManager = tm;
+            operationalAPI = tm;
         }
 
-        Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses( filteredVmsClazz, entityToTableNameMap, catalog,  (OperationalAPI)transactionManager); // TODO hide casting
+
+
+        Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses(filteredVmsClazz, entityToTableNameMap, catalog, operationalAPI); //operationalAPI and transactionmManager point to the same object.
         Map<String, List<Object>> vmsToRepositoriesMap = EmbedMetadataLoader.mapRepositoriesToVms(filteredVmsClazz, entityToTableNameMap, tableToRepositoryMap);
 
         VmsRuntimeMetadata vmsMetadata = VmsMetadataLoader.load(
@@ -106,7 +128,7 @@ public class VmsApplicationBuilder {
         // ideally lastTid and lastBatch must be read from the storage
         VmsNode vmsIdentifier = new VmsNode(
                 options.host(), options.port(), vmsName,
-                0, 0,0,
+                0, 0, 0,
                 vmsMetadata.dataModel(),
                 vmsMetadata.inputEventSchema(),
                 vmsMetadata.outputEventSchema());

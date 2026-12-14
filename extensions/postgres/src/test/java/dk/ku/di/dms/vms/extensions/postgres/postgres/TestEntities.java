@@ -9,7 +9,6 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.util.Date;
 
-@Entity
 @VmsTable(name = "test")
 class ClassWithSecondaryIndex {
     @Id
@@ -25,7 +24,6 @@ class ClassWithSecondaryIndex {
     public long tid;
 }
 
-@Entity
 @VmsTable(name = "test")
 class ClassWithSecondaryCompositeIndex {
     @Id
@@ -41,7 +39,6 @@ class ClassWithSecondaryCompositeIndex {
     public long tid;
 }
 
-@Entity
 @VmsTable(name = "test")
 class ClassWithoutSecondaryIndex {
     @Id
