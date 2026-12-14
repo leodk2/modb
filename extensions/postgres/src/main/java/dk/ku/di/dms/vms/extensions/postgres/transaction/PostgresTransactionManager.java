@@ -31,15 +31,12 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
 
     private final TransactionManager transactionManager;
 
-    // TODO: This should come from config
-    private static final String CNNSTR = "jdbc:postgresql://localhost:5432/testdb";
-
     private final ICheckpointClient checkpointClient;
     private final IDatabaseClient db;
 
     public PostgresTransactionManager(TransactionManager tm, PostgresClient client) {
         this.transactionManager = tm;
-        this.checkpointClient = client; // TODO: Use dependency injection instead
+        this.checkpointClient = client;
         this.db = client;
     }
 
