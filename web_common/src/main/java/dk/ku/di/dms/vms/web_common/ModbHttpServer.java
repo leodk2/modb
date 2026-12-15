@@ -154,7 +154,7 @@ public abstract class ModbHttpServer extends StoppableRunnable {
                             requestTracking.accept = lines[i].substring(7).trim();
                         }
                     }
-                    requestTracking.bodyBytesRead = requestTracking.requestBuilder.length() - (headersEnd + 4);
+                    requestTracking.bodyBytesRead = requestTracking.requestBuilder.substring(headersEnd + 4).getBytes(StandardCharsets.UTF_8).length;
                     if (requestTracking.bodyBytesRead >= requestTracking.contentLength) {
                         this.process(requestTracking.method,
                                 requestTracking.accept,
