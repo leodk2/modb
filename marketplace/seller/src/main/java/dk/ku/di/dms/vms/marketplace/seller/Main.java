@@ -40,6 +40,11 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
         var builder = new VmsApplicationBuilder();
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
+        Properties props = new Properties();
+        props.setProperty("user", "shop");
+        props.setProperty("password", "shop");
+//        builder.addPostgresCheckpointing(cnnStr, props);
         return builder.build(options, (x,z) -> new SellerHttpHandler(x, (IOrderEntryRepository) z.apply("order_entries")));
     }
 

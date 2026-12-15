@@ -133,6 +133,12 @@
       <url>https://github.com/rnlaigner</url>
       <email>rnl@di.ku.dk</email>
     </developer>
+    <developer>
+      <id>leoroensholtmikkelsen</id>
+      <name>Leo Rønsholt Mikkelsen</name>
+      <url>https://github.com/leo_dk2</url>
+      <email>leo@roensholtmikkelsen.dk</email>
+    </developer>
   </developers>
 
 </project>

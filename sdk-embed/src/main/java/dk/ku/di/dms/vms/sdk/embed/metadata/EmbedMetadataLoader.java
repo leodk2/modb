@@ -302,6 +302,7 @@ public final class EmbedMetadataLoader {
 
             VmsDataModel vmsDataSchema = entry.getKey();
             SchemaMapping schemaMapping = entry.getValue();
+            System.out.println(vmsDataSchema.tableName);
 
             PrimaryIndex primaryIndex = tableToPrimaryIndexMap.get(vmsDataSchema.tableName);
 

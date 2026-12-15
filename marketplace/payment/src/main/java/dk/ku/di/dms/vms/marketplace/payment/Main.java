@@ -6,6 +6,8 @@ import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationBuilder;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplicationOptions;
 
+import java.util.Properties;
+
 public final class Main {
 
     public static void main(String[] ignored1) throws Exception {
@@ -16,6 +18,11 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
         var builder = new VmsApplicationBuilder();
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
+        Properties props = new Properties();
+        props.setProperty("user", "shop");
+        props.setProperty("password", "shop");
+        builder.addPostgresCheckpointing(cnnStr, props);
         VmsApplication vms = builder.build(options, (x, ignored2) -> new DefaultHttpHandler(x));
         vms.start();
     }

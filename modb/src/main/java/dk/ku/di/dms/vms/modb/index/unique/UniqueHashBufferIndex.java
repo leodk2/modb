@@ -205,7 +205,7 @@ public class UniqueHashBufferIndex extends ReadWriteIndex<IKey> implements ReadW
             this.updateSize(-1);
             return;
         }
-        LOGGER.log(WARNING, ERROR_FINDING);
+//        LOGGER.log(WARNING, ERROR_FINDING);
     }
 
     @Override

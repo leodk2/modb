@@ -33,6 +33,7 @@ public class VmsApplicationBuilder {
     private Properties postgresProperties;
     private String cnnStr;
 
+    private static final System.Logger logger = System.getLogger(VmsApplicationBuilder.class.getName());
     // TODO maybe change properties to options class
     public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties) {
         this.isPostgresCheckpointing = true;
@@ -100,7 +101,8 @@ public class VmsApplicationBuilder {
                     // TODO What should be done when the table couldn't be built?
                     // Should it depend on the specific status code?
                     // Like, if the columns are the same, it should be fine?
-                    throw new RuntimeException("Could not create table " + entity.getName());
+//                    throw new RuntimeException("Could not create table " + entity.getName());
+                    logger.log(System.Logger.Level.ERROR, "Could not create table " + entity.getName());
                 }
             }
         } else {

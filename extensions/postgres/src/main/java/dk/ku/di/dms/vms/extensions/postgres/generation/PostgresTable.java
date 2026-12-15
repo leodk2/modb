@@ -12,7 +12,7 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.lang.reflect.Field;
 import java.util.*;
-
+import java.util.Date;
 @Getter
 @Setter
 public class PostgresTable {
@@ -36,7 +36,7 @@ public class PostgresTable {
             Map.entry(String.class, "text"),
             Map.entry(Boolean.class, "boolean"),
             Map.entry(boolean.class, "boolean"),
-            Map.entry(java.util.Date.class, "timestamp")
+            Map.entry(Date.class, "timestamp")
     );
 
     public static <T> PostgresTable build(Class<T> clazz) {
@@ -53,10 +53,21 @@ public class PostgresTable {
                 f.isAnnotationPresent(Column.class)
                         || f.isAnnotationPresent(Id.class)
         ).toList()) {
-            String typeName = POSTGRES_TYPES.get(field.getType());
+
+            // Need a way to handle primary keys defined as a complex type
+            // The way to do it could be to just create columns corresponding to the complex type
+            // by complex I mean every class that is not a primitive
+            // this includes enums, though they could just be mapped to an integer value as below
+            String typeName;
+            if (field.getType().isEnum()){
+               typeName = POSTGRES_TYPES.get(int.class);
+            }
+            else{
+                typeName = POSTGRES_TYPES.get(field.getType());
+            }
 
             if (typeName == null)
-                throw new RuntimeException("Type for field: " + field.getName() + " is not supported");
+                throw new RuntimeException("Type: " + field.getType().getName() + " for field: " + field.getName() + " in entity "+ clazz.getName()+" is not supported");
             var postgresField = new PostgresField(field.getName(), typeName, isGenerated(field));
             fields.addLast(postgresField);
 
