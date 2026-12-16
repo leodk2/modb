@@ -36,6 +36,7 @@ public class PostgresTable {
             Map.entry(String.class, "text"),
             Map.entry(Boolean.class, "boolean"),
             Map.entry(boolean.class, "boolean"),
+            // TODO change to date/datetime in pg
             Map.entry(Date.class, "timestamp")
     );
 

@@ -18,7 +18,7 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
         var builder = new VmsApplicationBuilder();
-        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
+        String cnnStr = "jdbc:postgresql://localhost:5432/shop";
         Properties props = new Properties();
         props.setProperty("user", "shop");
         props.setProperty("password", "shop");

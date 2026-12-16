@@ -113,7 +113,7 @@ public class VmsApplicationBuilder {
 
 
 
-        Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses(filteredVmsClazz, entityToTableNameMap, catalog, operationalAPI); //operationalAPI and transactionmManager point to the same object.
+        Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses(filteredVmsClazz, entityToTableNameMap, catalog, operationalAPI);
         Map<String, List<Object>> vmsToRepositoriesMap = EmbedMetadataLoader.mapRepositoriesToVms(filteredVmsClazz, entityToTableNameMap, tableToRepositoryMap);
 
         VmsRuntimeMetadata vmsMetadata = VmsMetadataLoader.load(
