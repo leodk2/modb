@@ -32,7 +32,7 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
   private final HikariDataSource dataSource;
 
   public PostgresClient(String cnnString, Properties pgProperties) {
-    this(cnnString, pgProperties, 1);
+    this(cnnString, pgProperties, 10);
   }
 
   public PostgresClient(String cnnString, Properties pgProperties, int poolSize) {
