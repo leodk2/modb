@@ -34,6 +34,7 @@ public class VmsApplicationBuilder {
     private String cnnStr;
 
     private static final System.Logger logger = System.getLogger(VmsApplicationBuilder.class.getName());
+
     // TODO maybe change properties to options class
     public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties) {
         this.isPostgresCheckpointing = true;
@@ -110,8 +111,6 @@ public class VmsApplicationBuilder {
             transactionManager = tm;
             operationalAPI = tm;
         }
-
-
 
         Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses(filteredVmsClazz, entityToTableNameMap, catalog, operationalAPI);
         Map<String, List<Object>> vmsToRepositoriesMap = EmbedMetadataLoader.mapRepositoriesToVms(filteredVmsClazz, entityToTableNameMap, tableToRepositoryMap);

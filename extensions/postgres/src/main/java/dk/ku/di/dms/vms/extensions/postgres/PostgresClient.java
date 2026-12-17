@@ -6,6 +6,7 @@ import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresDataSource;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresSqlBuilder;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresTable;
+import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
 import dk.ku.di.dms.vms.modb.definition.Table;
 import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.transaction.internal.Entry;
@@ -13,6 +14,10 @@ import dk.ku.di.dms.vms.modb.transaction.internal.OperationSetOfKey;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.TransactionWrite;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.WriteType;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
+import jdk.jshell.spi.ExecutionControl;
+import kotlin.NotImplementedError;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.*;
 import java.util.*;
@@ -61,10 +66,31 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
     }
   }
 
+  @Override
+  public List<Object[]> executeSelect(String query, Map<String, Object> params) {
+    LOGGER.log(INFO, "Executing query");
+    JdbcClient jdbcClient = JdbcClient.create(this.dataSource);
+    LOGGER.log(INFO, "Successfully executed query");
+    return jdbcClient
+            .sql(query)
+            .params(params)
+            .query(toArray)
+            .list();
+  }
+
   public void close() throws SQLException {
     // In general datasources do not have a close method
     this.dataSource.close();
   }
+
+  private final RowMapper<Object[]> toArray = (rs, rowNum) -> {
+    int columns = rs.getMetaData().getColumnCount();
+    Object[] row = new Object[columns];
+    for (int i = 0; i < columns; i++) {
+      row[i] = rs.getObject(i + 1);   // JDBC columns start at 1
+    }
+    return row;
+  };
 
   /**
    * Writes the whole batch in one transaction.

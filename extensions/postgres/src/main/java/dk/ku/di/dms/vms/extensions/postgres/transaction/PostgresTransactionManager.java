@@ -16,14 +16,16 @@ import dk.ku.di.dms.vms.modb.transaction.*;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
-import static java.lang.System.Logger.Level.DEBUG;
-import static java.lang.System.Logger.Level.ERROR;
+import static java.lang.System.Logger.Level.*;
 
 public class PostgresTransactionManager implements ITransactionManager, OperationalAPI {
 
@@ -130,7 +132,10 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
 
     @Override
     public List<Object[]> fetch(Table table, SelectStatement selectStatement, List<WhereClauseElement> whereClauseElements) {
-        return this.transactionManager.fetch(table, selectStatement, whereClauseElements);
+        LOGGER.log(INFO, "Fetching data from table " + table.getName());
+        Map<String, Object> paramToValueMap = whereClauseElements.stream()
+                .collect(Collectors.toMap(WhereClauseElement::column, WhereClauseElement::value));
+        return db.executeSelect(selectStatement.SQL.toString(), paramToValueMap);
     }
 
     @Override
