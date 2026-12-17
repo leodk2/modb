@@ -146,7 +146,8 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
       long tid = entry.key();
       if (entry.val.type == WriteType.DELETE) {
         // TODO HANDLE DELETES
-        // Ideally we would want call a different method for deletes (i.e. not checkpointTable)
+        // Ideally we would want call a different method for deletes (i.e. not
+        // checkpointTable)
         // and use a different prepared statement.
         // As it is now, we would have to pass two prepared statements
         // For now, just stub out the delete operation
@@ -202,8 +203,14 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
           ps.setDouble(i + 1, (double) value);
         }
         case DATE -> {
-          var date = (Date) value;
-          ps.setTimestamp(i + 1, new Timestamp(date.getTime()));
+          switch (value) {
+            case null -> ps.setNull(i + 1, Types.TIMESTAMP);
+            case java.util.Date date -> {
+              ps.setTimestamp(i + 1, new Timestamp(date.getTime()));
+            }
+            default -> throw new IllegalStateException(
+                "Expected date for column " + table.schema().columnName(i) + ", got " + value.getClass());
+          }
         }
         case STRING_ARRAY, FLOAT_ARRAY, INT_ARRAY, COMPLEX -> {
           throw new RuntimeException("Type not supported");
