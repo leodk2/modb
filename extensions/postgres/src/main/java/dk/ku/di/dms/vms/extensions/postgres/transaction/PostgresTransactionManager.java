@@ -18,10 +18,7 @@ import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Properties;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -133,9 +130,10 @@ public class PostgresTransactionManager implements ITransactionManager, Operatio
     @Override
     public List<Object[]> fetch(Table table, SelectStatement selectStatement, List<WhereClauseElement> whereClauseElements) {
         LOGGER.log(INFO, "Fetching data from table " + table.getName());
-        Map<String, Object> paramToValueMap = whereClauseElements.stream()
-                .collect(Collectors.toMap(WhereClauseElement::column, WhereClauseElement::value));
-        return db.executeSelect(selectStatement.SQL.toString(), paramToValueMap);
+        List<Object> paramValues =  whereClauseElements.stream()
+                .map(WhereClauseElement::value)
+                .toList();
+        return db.executeSelect(selectStatement.SQL.toString(), paramValues);
     }
 
     @Override

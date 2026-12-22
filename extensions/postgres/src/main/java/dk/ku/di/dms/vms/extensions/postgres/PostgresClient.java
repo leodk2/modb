@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.CheckpointedTableResult;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.ICheckpointClient;
 import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresDataSource;
+import dk.ku.di.dms.vms.extensions.postgres.exceptions.PostgresQueryException;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresSqlBuilder;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresTable;
 import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
@@ -67,30 +68,54 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
   }
 
   @Override
-  public List<Object[]> executeSelect(String query, Map<String, Object> params) {
+  public List<Object[]> executeSelect(String query, List<Object> paramValues) {
     LOGGER.log(INFO, "Executing query");
-    JdbcClient jdbcClient = JdbcClient.create(this.dataSource);
-    LOGGER.log(INFO, "Successfully executed query");
-    return jdbcClient
-            .sql(query)
-            .params(params)
-            .query(toArray)
-            .list();
+    List<Object[]> result = new ArrayList<>();
+    query = replaceNamedParams(query);
+    try(var conn = dataSource.getConnection()) {
+      try(var ps = conn.prepareStatement(query)) {
+        for (int i = 0; i < paramValues.size(); i++) {
+          ps.setObject(i + 1, paramValues.get(i));
+        }
+        ResultSet rs = ps.executeQuery();
+        result = getResultsFromQueryResult(rs);
+      }
+    }
+    catch (SQLException e) {
+      LOGGER.log(ERROR, "Exception occurred when executing select statement.", e);
+      throw new PostgresQueryException("Select failed (SQLState " + e.getSQLState() + ")", e);
+    }
+    return  result;
+  }
+
+  // Replaces all named parameters (etc. :sellerId) with '?'
+  // TODO: Note that this method has a weakness:
+  //  if there are words inside Postgres strings that start with ':' they will be replaced
+  private static String replaceNamedParams(String sql) {
+    // using a negative look behind  in the regex to ensure no two colons in a row is matched.
+    // To prevent Postgres type casts, like etc. col::Text.
+    String regex = "(?<!:):\\w+";
+    String replacement = "?";
+    return sql.replaceAll(regex, replacement);
+  }
+
+  private static List<Object[]> getResultsFromQueryResult(ResultSet rs) throws SQLException {
+    List<Object[]> result = new ArrayList<>();
+    int nCols = rs.getMetaData().getColumnCount();
+    while (rs.next()) {
+      Object[] row = new Object[nCols];
+      for (int i = 0; i < nCols; i++) {
+        row[i] = rs.getObject(i + 1);
+      }
+      result.add(row);
+    }
+    return result;
   }
 
   public void close() throws SQLException {
     // In general datasources do not have a close method
     this.dataSource.close();
   }
-
-  private final RowMapper<Object[]> toArray = (rs, rowNum) -> {
-    int columns = rs.getMetaData().getColumnCount();
-    Object[] row = new Object[columns];
-    for (int i = 0; i < columns; i++) {
-      row[i] = rs.getObject(i + 1);   // JDBC columns start at 1
-    }
-    return row;
-  };
 
   /**
    * Writes the whole batch in one transaction.

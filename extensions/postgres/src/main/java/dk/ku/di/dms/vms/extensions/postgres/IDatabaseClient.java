@@ -6,5 +6,5 @@ import java.util.Map;
 
 public interface IDatabaseClient {
   <T> boolean createTable(Class<T> clazz) throws SQLException;
-  List<Object[]> executeSelect(String query, Map<String, Object> params);
+  List<Object[]> executeSelect(String query, List<Object> paramValues);
 }
