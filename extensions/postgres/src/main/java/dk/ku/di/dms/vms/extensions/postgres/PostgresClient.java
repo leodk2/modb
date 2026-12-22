@@ -67,6 +67,7 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
     }
   }
 
+  // This method assumes that paramValues comes in the same order as named parameters in the query
   @Override
   public List<Object[]> executeSelect(String query, List<Object> paramValues) {
     LOGGER.log(INFO, "Executing query");
