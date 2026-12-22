@@ -7,7 +7,6 @@ import dk.ku.di.dms.vms.extensions.postgres.checkpointing.PostgresDataSource;
 import dk.ku.di.dms.vms.extensions.postgres.exceptions.PostgresQueryException;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresSqlBuilder;
 import dk.ku.di.dms.vms.extensions.postgres.generation.PostgresTable;
-import dk.ku.di.dms.vms.modb.api.query.statement.SelectStatement;
 import dk.ku.di.dms.vms.modb.definition.Table;
 import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.transaction.internal.Entry;
@@ -15,10 +14,6 @@ import dk.ku.di.dms.vms.modb.transaction.internal.OperationSetOfKey;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.TransactionWrite;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.WriteType;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
-import jdk.jshell.spi.ExecutionControl;
-import kotlin.NotImplementedError;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.*;
 import java.util.*;
@@ -71,7 +66,6 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
   @Override
   public List<Object[]> executeSelect(String query, List<Object> paramValues) {
     LOGGER.log(INFO, "Executing query");
-    List<Object[]> result = new ArrayList<>();
     query = replaceNamedParams(query);
     try(var conn = dataSource.getConnection()) {
       try(var ps = conn.prepareStatement(query)) {
@@ -79,14 +73,13 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
           ps.setObject(i + 1, paramValues.get(i));
         }
         ResultSet rs = ps.executeQuery();
-        result = getResultsFromQueryResult(rs);
+        return getResultsFromQueryResult(rs);
       }
     }
     catch (SQLException e) {
       LOGGER.log(ERROR, "Exception occurred when executing select statement.", e);
       throw new PostgresQueryException("Select failed (SQLState " + e.getSQLState() + ")", e);
     }
-    return  result;
   }
 
   // Replaces all named parameters (etc. :sellerId) with '?'
