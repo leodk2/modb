@@ -1,7 +1,5 @@
 package dk.ku.di.dms.vms.sdk.embed.client;
 
-import dk.ku.di.dms.vms.extensions.postgres.PostgresClient;
-import dk.ku.di.dms.vms.extensions.postgres.transaction.PostgresTransactionManager;
 import dk.ku.di.dms.vms.modb.api.annotations.Microservice;
 import dk.ku.di.dms.vms.modb.common.schema.VmsDataModel;
 import dk.ku.di.dms.vms.modb.common.schema.network.node.VmsNode;
@@ -11,7 +9,6 @@ import dk.ku.di.dms.vms.modb.common.transaction.ITransactionManager;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
 import dk.ku.di.dms.vms.modb.definition.Table;
 import dk.ku.di.dms.vms.modb.transaction.OperationalAPI;
-import dk.ku.di.dms.vms.modb.transaction.TransactionManager;
 import dk.ku.di.dms.vms.sdk.core.metadata.VmsMetadataLoader;
 import dk.ku.di.dms.vms.sdk.core.metadata.VmsRuntimeMetadata;
 import dk.ku.di.dms.vms.sdk.core.scheduler.VmsTransactionScheduler;
@@ -24,21 +21,22 @@ import org.reflections.Reflections;
 import javax.persistence.Entity;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class VmsApplicationBuilder {
-    private boolean isPostgresCheckpointing;
-    private Properties postgresProperties;
-    private String cnnStr;
+
+    private IDatabaseFactory databaseFactory;
+
 
     private static final System.Logger logger = System.getLogger(VmsApplicationBuilder.class.getName());
-    // TODO maybe change properties to options class
-    public VmsApplicationBuilder addPostgresCheckpointing(String cnnStr, Properties postgresProperties) {
-        this.isPostgresCheckpointing = true;
-        this.postgresProperties = postgresProperties;
-        this.cnnStr = cnnStr;
+
+    public VmsApplicationBuilder(){
+        this.databaseFactory = new ModbDatabaseFactory();
+    }
+
+    public VmsApplicationBuilder addDatabaseFactory(IDatabaseFactory factory){
+        this.databaseFactory = factory;
         return this;
     }
 
@@ -83,35 +81,8 @@ public class VmsApplicationBuilder {
         // load catalog so we can pass the table instance to proxy repository
         Map<String, Table> catalog = EmbedMetadataLoader.loadCatalog(vmsName, vmsDataModelMap, entityToTableNameMap, isCheckpointing, isTruncating, options.getMaxRecords());
 
-
-        ITransactionManager transactionManager;
-        OperationalAPI operationalAPI;
-        if (isPostgresCheckpointing) {
-            new TransactionManager(catalog);
-            PostgresClient pgClient = new PostgresClient(this.cnnStr, this.postgresProperties);
-
-            // operational API and checkpoint API
-            PostgresTransactionManager pgtm = new PostgresTransactionManager(new TransactionManager(catalog), pgClient);
-            transactionManager = pgtm;
-            operationalAPI = pgtm;
-            // TODO this should be moved to a builder class specific for postgres
-            for (var entity : entityToTableNameMap.keySet()){
-                var status = pgClient.createTable(entity);
-                if (!status){
-                    // TODO What should be done when the table couldn't be built?
-                    // Should it depend on the specific status code?
-                    // Like, if the columns are the same, it should be fine?
-//                    throw new RuntimeException("Could not create table " + entity.getName());
-                    logger.log(System.Logger.Level.ERROR, "Could not create table " + entity.getName());
-                }
-            }
-        } else {
-            TransactionManager tm = new TransactionManager(catalog);
-            transactionManager = tm;
-            operationalAPI = tm;
-        }
-
-
+        ITransactionManager transactionManager = this.databaseFactory.buildTransactionManager(catalog);
+        OperationalAPI operationalAPI  = this.databaseFactory.buildOperationalAPI(catalog);
 
         Map<String, Object> tableToRepositoryMap = EmbedMetadataLoader.loadRepositoryClasses(filteredVmsClazz, entityToTableNameMap, catalog, operationalAPI);
         Map<String, List<Object>> vmsToRepositoriesMap = EmbedMetadataLoader.mapRepositoriesToVms(filteredVmsClazz, entityToTableNameMap, tableToRepositoryMap);

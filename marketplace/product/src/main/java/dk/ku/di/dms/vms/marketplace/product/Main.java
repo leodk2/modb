@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.marketplace.product;
 
+import dk.ku.di.dms.vms.extensions.postgres.PostgresDatabaseFactory;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
 import dk.ku.di.dms.vms.modb.common.transaction.ITransactionManager;
 import dk.ku.di.dms.vms.modb.common.utils.ConfigUtils;
@@ -32,11 +33,11 @@ public final class Main {
                         "dk.ku.di.dms.vms.marketplace.common"
                 });
         var builder = new VmsApplicationBuilder();
-        String cnnStr = "jdbc:postgresql://localhost:5432/shop";
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
         Properties props = new Properties();
         props.setProperty("user", "shop");
         props.setProperty("password", "shop");
-        builder.addPostgresCheckpointing(cnnStr, props);
+        builder.addDatabaseFactory(new PostgresDatabaseFactory(cnnStr, props));
         return builder.build(options, (x,y) -> new ProductHttpHandler(x, (IProductRepository) y.apply("products")));
     }
 

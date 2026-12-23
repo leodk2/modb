@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.marketplace.cart;
 
+import dk.ku.di.dms.vms.extensions.postgres.PostgresDatabaseFactory;
 import dk.ku.di.dms.vms.marketplace.cart.infra.CartHttpHandler;
 import dk.ku.di.dms.vms.marketplace.cart.repositories.ICartItemRepository;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
@@ -32,17 +33,14 @@ public final class Main {
         });
 
         // TODO: These properties should be loaded from config file.
-        String cnnStr = "jdbc:postgresql://localhost:5432/shop";
-//        String cnnStr = "jdbc:postgresql://localhost:5432/testdb";
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
         Properties props = new Properties();
         props.setProperty("user", "shop");
         props.setProperty("password", "shop");
-//        props.setProperty("user", "daniel");
-//        props.setProperty("password", "1234");
 
         VmsApplicationBuilder builder = new VmsApplicationBuilder();
         return builder
-                .addPostgresCheckpointing(cnnStr, props)
+                .addDatabaseFactory(new PostgresDatabaseFactory(cnnStr, props))
                 .build(options, (x,z) -> new CartHttpHandler(x, (ICartItemRepository) z.apply("cart_items")));
     }
 

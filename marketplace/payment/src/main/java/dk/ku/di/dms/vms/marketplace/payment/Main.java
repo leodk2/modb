@@ -1,5 +1,6 @@
 package dk.ku.di.dms.vms.marketplace.payment;
 
+import dk.ku.di.dms.vms.extensions.postgres.PostgresDatabaseFactory;
 import dk.ku.di.dms.vms.marketplace.common.Constants;
 import dk.ku.di.dms.vms.sdk.embed.client.DefaultHttpHandler;
 import dk.ku.di.dms.vms.sdk.embed.client.VmsApplication;
@@ -18,11 +19,11 @@ public final class Main {
                 "dk.ku.di.dms.vms.marketplace.common"
         });
         var builder = new VmsApplicationBuilder();
-        String cnnStr = "jdbc:postgresql://localhost:5432/shop";
+        String cnnStr = "jdbc:postgresql://localhost:5432/postgres";
         Properties props = new Properties();
         props.setProperty("user", "shop");
         props.setProperty("password", "shop");
-        builder.addPostgresCheckpointing(cnnStr, props);
+        builder.addDatabaseFactory(new PostgresDatabaseFactory(cnnStr, props));
         VmsApplication vms = builder.build(options, (x, ignored2) -> new DefaultHttpHandler(x));
         vms.start();
     }
