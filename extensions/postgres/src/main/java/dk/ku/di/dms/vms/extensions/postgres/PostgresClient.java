@@ -64,167 +64,168 @@ public final class PostgresClient implements IDatabaseClient, ICheckpointClient 
         this.dataSource.close();
     }
 
-    /**
-     * Writes the whole batch in one transaction.
-     *
-     * @param tables collection of tables to be checkpointed
-     * @param maxTid maxTid to be checkpointed
-     */
-    @Override
-    public void checkpoint(Collection<Table> tables, long maxTid) throws SQLException {
-        List<CheckpointedTableResult> results = new ArrayList<>();
+  /**
+   * Writes the whole batch in one transaction.
+   *
+   * @param tables collection of tables to be checkpointed
+   * @param maxTid maxTid to be checkpointed
+   */
+  @Override
+  public void checkpoint(Collection<Table> tables, long maxTid) throws SQLException {
+    List<CheckpointedTableResult> results = new ArrayList<>();
 
-        // this try-with-resources automatically closes conn and ps
-        // conn is retrieved from pool and returned when closed
-        try (Connection conn = this.dataSource.getConnection()) {
-            conn.beginRequest();
-            // I really do not like this
-            for (Table table : tables) {
-                var pkIndex = table.primaryKeyIndex();
+    // this try-with-resources automatically closes conn and ps
+    // conn is retrieved from pool and returned when closed
+    try (Connection conn = this.dataSource.getConnection()) {
+      conn.beginRequest();
+      // I really do not like this
+      for (Table table : tables) {
+        PrimaryIndex pkIndex = table.primaryKeyIndex();
 
-                // TODO cache prepared statements in catalog or Table
-                var insertStatement = PostgresSqlBuilder.createInsertStatement(table, maxTid);
-                var deleteStatement = PostgresSqlBuilder.createDeleteStatement(table);
-                Set<Entry<Long, TransactionWrite>> toDelete = new LinkedHashSet<>();
-                Set<Entry<Long, TransactionWrite>> toUpsert = new LinkedHashSet<>();
-                List<IKey> keys = new ArrayList<>();
-                List<Entry<Long, TransactionWrite>> entries = new ArrayList<>();
+        // TODO cache prepared statements in catalog or Table
+        var insertStatement = PostgresSqlBuilder.createInsertStatement(table, maxTid);
+        var deleteStatement = PostgresSqlBuilder.createDeleteStatement(table);
+        Set<Entry<Long, TransactionWrite>> toDelete = new LinkedHashSet<>();
+        Set<Entry<Long, TransactionWrite>> toUpsert = new LinkedHashSet<>();
+        List<IKey> keys = new ArrayList<>();
+        List<Entry<Long, TransactionWrite>> entries = new ArrayList<>();
 
-                for (IKey key : pkIndex.getKeysToFlush()) {
-                    OperationSetOfKey opSet = pkIndex.getUpdatesPerKeyMap().get(key);
-                    if (opSet == null)
-                        throw new IllegalStateException("No operation set for key " + key);
+        for (IKey key : pkIndex.getKeysToFlush()) {
+          OperationSetOfKey opSet = pkIndex.getUpdatesPerKeyMap().get(key);
+          if (opSet == null)
+            throw new IllegalStateException("No operation set for key " + key);
 
-                    Entry<Long, TransactionWrite> entry = opSet.floorEntry(maxTid);
-                    if (entry == null)
-                        continue;
-                    keys.add(key);
-                    entries.add(entry);
-                    switch (entry.val().type) {
-                        case DELETE -> {
-                            toDelete.add(entry);
-                        }
-                        case UPDATE, INSERT -> toUpsert.add(entry);
-                    }
-                }
-                // It might be a little optimistic to add the results here,
-                // but we can just interpret this as the expected results
-                results.add(new CheckpointedTableResult(pkIndex, keys, entries));
+          Entry<Long, TransactionWrite> entry = opSet.floorEntry(maxTid);
+          if (entry == null)
+            continue;
+          keys.add(key);
+          entries.add(entry);
+          switch (entry.val().type) {
+            case DELETE -> toDelete.add(entry);
+            case UPDATE, INSERT -> toUpsert.add(entry);
+          }
+        }
+        // It might be a little optimistic to add the results here,
+        // but we can just interpret this as the expected results
+        results.add(new CheckpointedTableResult(pkIndex, keys, entries));
 
-                try (PreparedStatement ps = conn.prepareStatement(insertStatement)) {
-                    for (var upserted : toUpsert) {
-                        // LOGGER.log(DEBUG, "Checkpointing table "+table.getName());
-//            int numRecords = checkpointTable(maxTid, table, ps, results);
-//
-//            if (numRecords > 0) {
-//              LOGGER.log(INFO, numRecords + " record(s) persisted to table " + table.getName());
-//            } else {
-//              LOGGER.log(INFO, "No records have been flushed to table " + table.getName());
-//            }
-                        // defer commit until all batches have been added to the transaction
+        try (PreparedStatement ps = conn.prepareStatement(insertStatement)) {
+          for (var upserted : toUpsert) {
+            // LOGGER.log(DEBUG, "Checkpointing table "+table.getName());
+            // int numRecords = checkpointTable(maxTid, table, ps, results);
+            //
+            // if (numRecords > 0) {
+            // LOGGER.log(INFO, numRecords + " record(s) persisted to table " +
+            // table.getName());
+            // } else {
+            // LOGGER.log(INFO, "No records have been flushed to table " + table.getName());
+            // }
+            // defer commit until all batches have been added to the transaction
 
-                        insertValuesInStatement(table, upserted.val().record, ps);
-                        ps.addBatch();
+            insertValuesInStatement(table, upserted.val().record, ps);
+            ps.addBatch();
+          }
+          ps.executeBatch();
+        } catch (SQLException | IllegalStateException | ClassCastException ex) {
+          LOGGER.log(ERROR, "Checkpoint commit failed. Rolling back.", ex);
+          conn.rollback();
+          conn.endRequest();
+          throw ex;
+        }
 
-                    }
-                    ps.executeBatch();
-                } catch (SQLException | IllegalStateException | ClassCastException ex) {
-                    LOGGER.log(ERROR, "Checkpoint commit failed. Rolling back.", ex);
-                    conn.rollback();
-                    conn.endRequest();
-                    throw ex;
-                }
+        LOGGER.log(INFO, toDelete.size() + " records to delete " + toUpsert.size() + " records to upsert.\n "
+            + results.size() + " in records changed");
 
-                LOGGER.log(INFO, toDelete.size() + " records to delete " + toUpsert.size() + " records to upsert.\n " + results.size() + " in records changed");
-
-                for (var deleted : toDelete) {
-                    try (PreparedStatement ps = conn.prepareStatement(deleteStatement)) {
-                        // Maybe we can batch this like we do with updates?
-                        insertValuesInDelete(table, deleted.val().record, ps);
-                        ps.execute();
-                    } catch (SQLException ex) {
-                        conn.rollback();
-                        conn.endRequest();
-                    }
-                }
-            }
-            conn.commit();
+        for (var deleted : toDelete) {
+          try (PreparedStatement ps = conn.prepareStatement(deleteStatement)) {
+            // Maybe we can batch this like we do with updates?
+            insertValuesInDelete(table, deleted.val().record, ps);
+            ps.execute();
+          } catch (SQLException | IllegalStateException | ClassCastException ex) {
+            conn.rollback();
             conn.endRequest();
-            for (CheckpointedTableResult result : results) {
-                for (int i = 0; i < result.keys().size(); i++) {
-                    IKey key = result.keys().get(i);
-                    Entry<Long, TransactionWrite> entry = result.entries().get(i);
-                    OperationSetOfKey opSet = result.index().getUpdatesPerKeyMap().get(key);
-                    opSet.removeChildren(entry);
-                    if (opSet.peak() == entry)
-                        result.index().getKeysToFlush().remove(key);
-                }
-            }
+            throw ex;
+          }
         }
+      }
+      conn.commit();
+      conn.endRequest();
+      for (CheckpointedTableResult result : results) {
+        for (int i = 0; i < result.keys().size(); i++) {
+          IKey key = result.keys().get(i);
+          Entry<Long, TransactionWrite> entry = result.entries().get(i);
+          OperationSetOfKey opSet = result.index().getUpdatesPerKeyMap().get(key);
+          opSet.removeChildren(entry);
+          if (opSet.peak() == entry)
+            result.index().getKeysToFlush().remove(key);
+        }
+      }
+    }
+  }
+
+  private void insertValuesInDelete(Table table, Object[] record, PreparedStatement ps) throws SQLException {
+    if (record.length < table.schema().getPrimaryKeyColumns().length) {
+      throw new IllegalStateException(
+          "Record has size " + record.length + " but primary key for table " +
+              table.getName() + "has size " + table.schema().getPrimaryKeyColumns().length);
     }
 
-    private void insertValuesInDelete(Table table, Object[] record, PreparedStatement ps) throws SQLException {
-        if (record.length < table.schema().getPrimaryKeyColumns().length) {
-            throw new IllegalStateException(
-                    "Record has size " + record.length + " but primary key for table " +
-                            table.getName() + "has size " + table.schema().getPrimaryKeyColumns().length);
-        }
+    for (int idx : table.schema().getPrimaryKeyColumns()) {
+      var datatype = table.schema().columnDataTypes()[idx];
+      var value = record[idx];
+      // We need to case this based on the type of the field
+      // maybe there is a better way?
+      // Maybe it should be somewhere else?
+      insertValue(table, ps, idx, datatype, value);
+    }
+  }
 
-        for (int idx : table.schema().getPrimaryKeyColumns()) {
-            var datatype = table.schema().columnDataTypes()[idx];
-            var value = record[idx];
-            // We need to case this based on the type of the field
-            // maybe there is a better way?
-            // Maybe it should be somewhere else?
-            insertValue(table, ps, idx, datatype, value);
-        }
+  // TODO Maybe this should be somewhere else?
+  private void insertValuesInStatement(Table table, Object[] record, PreparedStatement ps) throws SQLException {
+    if (record.length != table.schema().columnNames().length) {
+      throw new IllegalStateException(
+          "Record has size " + record.length + " but table " +
+              table.getName() + "has size " + table.schema().columnNames().length);
     }
 
-
-    //TODO Maybe this should be somewhere else?
-    private void insertValuesInStatement(Table table, Object[] record, PreparedStatement ps) throws SQLException {
-        if (record.length != table.schema().columnNames().length) {
-            throw new IllegalStateException(
-                    "Record has size " + record.length + " but table " +
-                            table.getName() + "has size " + table.schema().columnNames().length);
-        }
-
-        for (int i = 0; i < record.length; i++) {
-            var value = record[i];
-            var datatype = table.schema().columnDataTypes()[i];
-            // We need to case this based on the type of the field
-            // maybe there is a better way?
-            // Maybe it should be somewhere else?
-            insertValue(table, ps, i, datatype, value);
-        }
+    for (int i = 0; i < record.length; i++) {
+      var value = record[i];
+      var datatype = table.schema().columnDataTypes()[i];
+      // We need to case this based on the type of the field
+      // maybe there is a better way?
+      // Maybe it should be somewhere else?
+      insertValue(table, ps, i, datatype, value);
     }
+  }
 
-    private void insertValue(Table table, PreparedStatement ps, int i, DataType datatype, Object value) throws SQLException {
-        switch (datatype) {
-            case BOOL -> ps.setBoolean(i + 1, (Boolean) value);
-            // How should we handle values > 2^32?
-            case INT, LONG -> ps.setInt(i + 1, (int) value);
-            case ENUM -> {
-                switch (value) {
-                    case null -> ps.setNull(i + 1, Types.INTEGER);
-                    case Enum<?> e -> ps.setInt(i + 1, e.ordinal());
-                    default -> throw new IllegalStateException(
-                            "Expected enum for column " + table.schema().columnName(i) + ", got " + value.getClass());
-                }
-            }
-            case CHAR, STRING -> ps.setString(i + 1, value.toString());
-            case FLOAT -> ps.setFloat(i + 1, (float) value);
-            case DOUBLE -> ps.setDouble(i + 1, (double) value);
-            case DATE -> {
-                switch (value) {
-                    case null -> ps.setNull(i + 1, Types.TIMESTAMP);
-                    case java.util.Date date -> ps.setTimestamp(i + 1, new Timestamp(date.getTime()));
-                    default -> throw new IllegalStateException(
-                            "Expected date for column " + table.schema().columnName(i) + ", got " + value.getClass());
-                }
-            }
-//            case STRING_ARRAY, FLOAT_ARRAY, INT_ARRAY, COMPLEX -> throw new RuntimeException("Type not supported");
-            default -> throw new RuntimeException("Type not supported");
+  private void insertValue(Table table, PreparedStatement ps, int i, DataType datatype, Object value)
+      throws SQLException {
+    switch (datatype) {
+      case BOOL -> ps.setBoolean(i + 1, (Boolean) value);
+      // TODO How should we handle values > (2^32)-1?
+      case INT, LONG -> ps.setInt(i + 1, (int) value);
+      case ENUM -> {
+        switch (value) {
+          case null -> ps.setNull(i + 1, Types.INTEGER);
+          case Enum<?> e -> ps.setInt(i + 1, e.ordinal());
+          default -> throw new IllegalStateException(
+              "Expected enum for column " + table.schema().columnName(i) + ", got " + value.getClass());
         }
+      }
+      case CHAR, STRING -> ps.setString(i + 1, value.toString());
+      case FLOAT -> ps.setFloat(i + 1, (float) value);
+      case DOUBLE -> ps.setDouble(i + 1, (double) value);
+      case DATE -> {
+        switch (value) {
+          case null -> ps.setNull(i + 1, Types.TIMESTAMP);
+          case java.util.Date date -> ps.setTimestamp(i + 1, new Timestamp(date.getTime()));
+          default -> throw new IllegalStateException(
+              "Expected date for column " + table.schema().columnName(i) + ", got " + value.getClass());
+        }
+      }
+      // case STRING_ARRAY, FLOAT_ARRAY, INT_ARRAY, COMPLEX -> throw new
+      // RuntimeException("Type not supported");
+      default -> throw new RuntimeException("Type not supported");
     }
+  }
 }

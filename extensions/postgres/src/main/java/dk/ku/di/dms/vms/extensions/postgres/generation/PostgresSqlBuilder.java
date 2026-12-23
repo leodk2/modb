@@ -33,7 +33,6 @@ public class PostgresSqlBuilder {
             deleteBuilder.append(columnNames.get(table.schema().getPrimaryKeyColumns()[0]));
             deleteBuilder.append(" = ");
             deleteBuilder.append("?;");
-
         } else {
             deleteBuilder.append("(");
             createFieldList(table, columnNames, deleteBuilder);
