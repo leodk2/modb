@@ -27,8 +27,7 @@ public class PostgresDatabaseFactory implements IDatabaseFactory {
     this.pgClient = new PostgresClient(this.cnnStr, this.postgresProperties);
   }
 
-  public <T> void buildTables(Collection<Table> tables) {
-    // TODO this should use the MODB table definitions instead of
+  public void buildTables(Collection<Table> tables) {
     for (var table : tables) {
       try {
         var status = pgClient.createTable(table);

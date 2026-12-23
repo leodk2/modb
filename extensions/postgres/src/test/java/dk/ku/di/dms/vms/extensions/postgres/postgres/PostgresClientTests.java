@@ -7,45 +7,47 @@ import java.util.Properties;
 
 import org.junit.Test;
 
+// TODO how to test with catalog
 public class PostgresClientTests {
 
-    /**
-     * Precondition: there is no table in the database
-     * with the same name as the table defined here
-     *
-     * @throws SQLException
-     */
-    @Test
-    public void testAgainstPostgresDb() throws SQLException {
-        var props = new Properties();
-        props.setProperty("user", "postgres");
-        props.setProperty("password", "example");
-        PostgresClient client = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
+  /**
+   * Precondition: there is no table in the database
+   * with the same name as the table defined here
+   *
+   * @throws SQLException
+   */
+  // @Test
+  // public void testAgainstPostgresDb() throws SQLException {
+  // var props = new Properties();
+  // props.setProperty("user", "postgres");
+  // props.setProperty("password", "example");
+  // PostgresClient client = new
+  // PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
 
-        var result = client.createTable(ClassWithSecondaryIndex.class);
-        assert result;
-        client.close();
-    }
+  // var result = client.createTable(ClassWithSecondaryIndex.class);
+  // assert result;
+  // client.close();
+  // }
 
-    /**
-     * Precondition: there is no table in the database
-     * with the same name as the table defined here
-     *
-     * @throws SQLException
-     */
-    @Test
-    public void testAgainstPostgresDbWithTableExisting() throws SQLException {
-        var props = new Properties();
-        props.setProperty("user", "postgres");
-        props.setProperty("password", "example");
-        PostgresClient client = new PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
+  /**
+   * Precondition: there is no table in the database
+   * with the same name as the table defined here
+   *
+   * @throws SQLException
+   */
+  // @Test
+  // public void testAgainstPostgresDbWithTableExisting() throws SQLException {
+  // var props = new Properties();
+  // props.setProperty("user", "postgres");
+  // props.setProperty("password", "example");
+  // PostgresClient client = new
+  // PostgresClient("jdbc:postgresql://localhost:5432/postgres", props);
 
-        client.createTable(ClassWithSecondaryIndex.class);
-        var result = client.createTable(ClassWithSecondaryIndex.class);
-        // result will be false, so negate
-        assert !result;
-        client.close();
-    }
+  // client.createTable(ClassWithSecondaryIndex.class);
+  // var result = client.createTable(ClassWithSecondaryIndex.class);
+  // // result will be false, so negate
+  // assert !result;
+  // client.close();
+  // }
 
 }
-

@@ -287,6 +287,18 @@ public final class VmsMetadataLoader {
                 }
 
             }
+            Map<String, List<Integer>> secondaryIndexes = new HashMap<>();
+
+            Field[] fields = entry.getKey().getFields();
+            for (int j = 0, fieldsLength = fields.length; j < fieldsLength; j++) {
+                var field = fields[j];
+                var annotation = field.getAnnotation(VmsIndex.class);
+                if (annotation != null){
+                    secondaryIndexes.computeIfAbsent(annotation.name(), _ -> new ArrayList<>());
+                    secondaryIndexes.get(annotation.name()).add(j);
+                }
+            }
+
 
             String[] columnNamesArray = new String[totalNumberOfFields];
             columnNames.toArray(columnNamesArray);
@@ -300,7 +312,7 @@ public final class VmsMetadataLoader {
             VmsTable vmsTableAnnotation = tableClass.getAnnotation(VmsTable.class);
             String vmsTableName = vmsTableAnnotation.name();
             String vms = entityToVirtualMicroservice.get( tableClass );
-            VmsDataModel schema = new VmsDataModel(vms, vmsTableName, pkFieldsStr, columnNamesArray, columnDataTypesArray, foreignKeyReferences, constraints);
+            VmsDataModel schema = new VmsDataModel(vms, vmsTableName, pkFieldsStr, columnNamesArray, columnDataTypesArray, foreignKeyReferences, constraints, secondaryIndexes);
             dataModelMap.put(vmsTableName, schema);
         }
         return dataModelMap;

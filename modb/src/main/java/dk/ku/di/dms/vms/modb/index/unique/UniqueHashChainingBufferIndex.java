@@ -52,7 +52,7 @@ public final class UniqueHashChainingBufferIndex extends UniqueHashBufferIndex {
             for(Path path : chains){
                 String fileName = path.getFileName().toString();
                 Integer index = Integer.valueOf(fileName.substring(fileName.indexOf("_")+1,fileName.indexOf(".")));
-                AppendOnlyBoundedBuffer aob = StorageUtils.loadAppendOnlyBoundedBuffer(prefix, OPEN_ADDRESSING_ATTEMPTS, schema.getRecordSize(), STR."\{recordBufferContext.fileName}_\{index}", false);
+                AppendOnlyBoundedBuffer aob = StorageUtils.loadAppendOnlyBoundedBuffer(prefix, OPEN_ADDRESSING_ATTEMPTS, schema.getRecordSize(), recordBufferContext.fileName + "_" + index, false);
                 map.put(index, aob);
             }
             return new UniqueHashChainingBufferIndex(prefix, recordBufferContext, schema, columnsIndex, capacity, map);
@@ -176,7 +176,7 @@ public final class UniqueHashChainingBufferIndex extends UniqueHashBufferIndex {
                 aob = this.chainingMap.get(index);
             } else {
                 LOGGER.log(DEBUG, "Cannot find an empty entry for "+this.recordBufferContext.fileName+". Creating a new chaining....\nKey: " + key + " Hash: " + keyHash);
-                aob = StorageUtils.loadAppendOnlyBoundedBuffer(this.prefix, OPEN_ADDRESSING_ATTEMPTS, (int) this.recordSize, STR."\{this.recordBufferContext.fileName}_\{index}", true);
+                aob = StorageUtils.loadAppendOnlyBoundedBuffer(this.prefix, OPEN_ADDRESSING_ATTEMPTS, (int) this.recordSize, this.recordBufferContext.fileName + "_" + index, true);
                 this.chainingMap.put(index, aob);
             }
             pos = aob.nextOffset();

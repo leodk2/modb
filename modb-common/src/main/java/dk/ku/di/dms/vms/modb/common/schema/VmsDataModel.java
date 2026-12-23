@@ -4,6 +4,9 @@ import dk.ku.di.dms.vms.modb.common.constraint.ConstraintReference;
 import dk.ku.di.dms.vms.modb.common.constraint.ForeignKeyReference;
 import dk.ku.di.dms.vms.modb.common.type.DataType;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * The <code>VmsDataModel</code> record describes the schema of VmsTable.
  */
@@ -36,7 +39,15 @@ public final class VmsDataModel {
     // constraints, referred by column position
     public ConstraintReference[] constraintReferences;
 
+    public Map<String, List<Integer>> secondaryIndexMap;
+
     public VmsDataModel(){}
+
+    public VmsDataModel(String vmsName, String tableName, int[] primaryKeyColumns, String[] columnNames, DataType[] columnDataTypes,
+                        ForeignKeyReference[] foreignKeyReferences, ConstraintReference[] constraintReferences, Map<String, List<Integer>> secondaryIndexMap) {
+        this(vmsName, tableName, primaryKeyColumns, columnNames, columnDataTypes, foreignKeyReferences, constraintReferences);
+        this.secondaryIndexMap = secondaryIndexMap;
+    }
 
     public VmsDataModel(String vmsName, String tableName, int[] primaryKeyColumns, String[] columnNames, DataType[] columnDataTypes,
                         ForeignKeyReference[] foreignKeyReferences, ConstraintReference[] constraintReferences) {

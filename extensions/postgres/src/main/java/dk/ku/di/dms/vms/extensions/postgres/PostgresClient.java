@@ -12,6 +12,7 @@ import dk.ku.di.dms.vms.modb.definition.key.IKey;
 import dk.ku.di.dms.vms.modb.transaction.internal.Entry;
 import dk.ku.di.dms.vms.modb.transaction.internal.OperationSetOfKey;
 import dk.ku.di.dms.vms.modb.transaction.multiversion.TransactionWrite;
+import dk.ku.di.dms.vms.modb.transaction.multiversion.index.PrimaryIndex;
 
 import java.sql.*;
 import java.util.*;
@@ -20,44 +21,44 @@ import static java.lang.System.Logger.Level.*;
 
 public final class PostgresClient implements IDatabaseClient, ICheckpointClient {
 
-    private static final System.Logger LOGGER = System.getLogger(PostgresClient.class.getName());
+  private static final System.Logger LOGGER = System.getLogger(PostgresClient.class.getName());
 
-    private final HikariDataSource dataSource;
+  private final HikariDataSource dataSource;
 
-    public PostgresClient(String cnnString, Properties pgProperties) {
-        this(cnnString, pgProperties, 1);
-    }
+  public PostgresClient(String cnnString, Properties pgProperties) {
+    this(cnnString, pgProperties, 1);
+  }
 
-    public PostgresClient(String cnnString, Properties pgProperties, int poolSize) {
-        dataSource = PostgresDataSource.createPooled(cnnString, pgProperties, poolSize);
-    }
+  public PostgresClient(String cnnString, Properties pgProperties, int poolSize) {
+    dataSource = PostgresDataSource.createPooled(cnnString, pgProperties, poolSize);
+  }
 
-    // Maybe a better status message would be better here?
-    public <T> boolean createTable(Class<T> clazz) throws SQLException {
-        try (var conn = this.dataSource.getConnection()) {
-            var table = PostgresTable.build(clazz);
-            var metadata = conn.getMetaData();
-            var tables = metadata.getTables(null, null, null, new String[]{"TABLE"});
-            while (tables.next()) {
-                var name = tables.getString("TABLE_NAME");
-                if (Objects.equals(name, table.getName())) {
-                    // We should also check if the columns match
-                    // and fail if this is the case
-                    return false;
-                }
-            }
-
-            try (var ps = conn.prepareStatement(table.createTableSqlStatement())) {
-                ps.execute();
-                conn.endRequest();
-                conn.commit();
-            } catch (SQLException e) {
-                conn.rollback();
-                return false;
-            }
-            return true;
+  // Maybe a better status message would be better here?
+  public boolean createTable(Table table) throws SQLException {
+    try (var conn = this.dataSource.getConnection()) {
+      var pgTable = PostgresTable.build(table);
+      var metadata = conn.getMetaData();
+      var tables = metadata.getTables(null, null, null, new String[] { "TABLE" });
+      while (tables.next()) {
+        var name = tables.getString("TABLE_NAME");
+        if (Objects.equals(name, pgTable.getName())) {
+          // We should also check if the columns match
+          // and fail if this is the case
+          return false;
         }
+      }
+
+      try (var ps = conn.prepareStatement(pgTable.createTableSqlStatement())) {
+        ps.execute();
+        conn.endRequest();
+        conn.commit();
+      } catch (SQLException e) {
+        conn.rollback();
+        return false;
+      }
+      return true;
     }
+  }
 
     public void close() throws SQLException {
         // In general datasources do not have a close method
